@@ -20,6 +20,8 @@
 #include <span>
 #include <stdexcept>
 
+#include "global/parse_number.h"
+
 namespace RuntimeEditor
 {
 namespace
@@ -694,7 +696,7 @@ Value parse(int type, const std::string& input)
   {
     double result = 0;
     if (const auto parsed =
-            std::from_chars(input.data(), std::to_address(input.end()), result);
+            parseFloating(input.data(), std::to_address(input.end()), result);
         parsed.ec != std::errc() ||
         parsed.ptr != std::to_address(input.end()) || !std::isfinite(result))
     {

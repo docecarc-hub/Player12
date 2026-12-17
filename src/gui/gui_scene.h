@@ -80,6 +80,10 @@ class GUIScene
    */
   virtual ~GUIScene() = default;
 
+  /** False while a background job is changing the career, so it must not be
+   * saved from outside the scene (iOS saves when the app is put away). */
+  virtual bool canSaveNow() const { return true; }
+
   // Core scene interface - must be implemented by derived classes
 
   /**

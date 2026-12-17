@@ -18,6 +18,8 @@
 #include <utility>
 #include <vector>
 
+#include "global/parse_number.h"
+
 namespace
 {
 std::string columnText(sqlite3_stmt* stmt, int column)
@@ -34,7 +36,7 @@ std::vector<float> parseNumbers(std::string_view text)
   while (cursor < end)
   {
     float value = 0.0f;
-    const auto [next, error] = std::from_chars(cursor, end, value);
+    const auto [next, error] = parseFloating(cursor, end, value);
     if (error != std::errc()) break;
     values.push_back(value);
     cursor = next < end && *next == ',' ? next + 1 : next;

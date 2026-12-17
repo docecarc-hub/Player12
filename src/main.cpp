@@ -6,6 +6,11 @@
 //  See the LICENSE file in the project root.
 // -----------------------------------------------------------------------------
 
+#ifdef FM_IOS
+// iOS starts the app through SDL, which then calls main().
+#include <SDL3/SDL_main.h>
+#endif
+
 #include <filesystem>
 #include <format>
 #include <iostream>

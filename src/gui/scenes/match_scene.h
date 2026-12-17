@@ -58,6 +58,7 @@ enum class MatchViewMode : std::uint8_t
 class MatchScene : public GUIScene
 {
  public:
+  bool canSaveNow() const override { return !quick_result.valid(); }
   /**
    * A match played outside the career (the match sandbox): nothing is
    * recorded, and full time hands the engine to `on_finish` instead.

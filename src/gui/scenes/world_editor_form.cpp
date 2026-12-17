@@ -17,6 +17,7 @@
 #include "database/world/world_schema.h"
 #include "global/language_manager.h"
 #include "global/nationality.h"
+#include "global/parse_number.h"
 #include "gui/scenes/world_editor_state.h"
 
 using json = nlohmann::json;
@@ -258,7 +259,7 @@ std::optional<json> fromText(const World::FieldSpec& spec,
       }
       double number = 0;
       const auto parsed =
-          std::from_chars(text.data(), text.data() + text.size(), number);
+          parseFloating(text.data(), text.data() + text.size(), number);
       if (parsed.ec != std::errc() || parsed.ptr != text.data() + text.size())
       {
         return std::nullopt;

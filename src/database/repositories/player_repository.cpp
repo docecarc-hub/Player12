@@ -25,6 +25,7 @@
 #include "database/SQLLoader.h"
 #include "database/repositories/text_encoding.h"
 #include "global/nationality.h"
+#include "global/parse_number.h"
 #include "model/role_utils.h"
 #include "model/squad_numbers.h"
 
@@ -110,7 +111,7 @@ std::array<double, N> parseNumbers(std::string_view text, std::size_t& count)
     const std::size_t comma = text.find(',');
     const std::string_view token = text.substr(0, comma);
     double value = 0.0;
-    if (std::from_chars(token.data(), token.data() + token.size(), value).ec !=
+    if (parseFloating(token.data(), token.data() + token.size(), value).ec !=
         std::errc{})
       break;
     values[count++] = value;

@@ -36,6 +36,7 @@
 class MainGameScene : public ManagementScene
 {
  public:
+  bool canSaveNow() const override { return !continue_operation.valid(); }
   /** @brief Pages hosted directly by the club hub. */
   enum class Page
   {

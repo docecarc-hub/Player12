@@ -108,6 +108,16 @@ if(MSVC)
 endif()
 
 # -----------------------------
+# iOS (see .github/workflows/ios.yml)
+# -----------------------------
+if(IOS)
+  add_compile_definitions(FM_IOS)
+  # std::jthread and std::stop_token are still experimental in Apple's libc++.
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fexperimental-library>)
+  add_link_options(-fexperimental-library)
+endif()
+
+# -----------------------------
 # Dependencies (FetchContent & find_package)
 # -----------------------------
 include(FetchContent)

@@ -1,0 +1,48 @@
+# Builds an UNSIGNED iOS app (.ipa) to be signed and installed by a
+# sideloading tool such as Sideloadly or AltStore. Run it by hand from the
+# Actions tab.
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS arm64 (unsigned)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install Ninja
+        run: brew install ninja
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DSDLTTF_VENDORED=ON \
+            -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON
+
+      - name: Build
+        run: cmake --build build --parallel 3 --target FootballManagement
+
+      - name: Make the IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/src/Player12.app Payload/
+          zip -qry Player12-unsigned.ipa Payload
+          ls -lh Player12-unsigned.ipa
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Player12-ipa
+          path: Player12-unsigned.ipa
+          if-no-files-found: error

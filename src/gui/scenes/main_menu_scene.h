@@ -29,6 +29,7 @@
 class MainMenuScene : public GUIScene
 {
  public:
+  bool canSaveNow() const override { return !loading_operation.valid(); }
   /**
    * @brief Constructs a new MainMenuScene.
    * @param guiView_ptr Pointer to the GUIView.

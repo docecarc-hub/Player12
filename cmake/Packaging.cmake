@@ -35,6 +35,31 @@ endif()
 set(FM_PACKAGE_PLATFORM "${FM_OS}-${FM_ARCH}" CACHE STRING
   "Platform suffix of package file names")
 
+if(IOS)
+  # A flat app bundle with the game data next to the executable, which is
+  # where RuntimePaths::assetRoot() looks. The workflow zips it into the
+  # unsigned .ipa; there is nothing to install or CPack.
+  set_target_properties(${FM_GAME_TARGET} PROPERTIES
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/packaging/ios/Info.plist.in"
+    MACOSX_BUNDLE_BUNDLE_NAME "${FM_GAME_NAME}"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.flaviomili.footballmanagement"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_COPYRIGHT "Copyright (c) 2025 - 2026 Flavio Milinanni")
+  add_custom_command(TARGET ${FM_GAME_TARGET} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${PROJECT_SOURCE_DIR}/assets"
+      "$<TARGET_BUNDLE_DIR:${FM_GAME_TARGET}>/assets"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf
+      "$<TARGET_BUNDLE_DIR:${FM_GAME_TARGET}>/assets/local"
+    COMMAND ${CMAKE_COMMAND} -E copy
+      "${PROJECT_SOURCE_DIR}/LICENSE"
+      "$<TARGET_BUNDLE_DIR:${FM_GAME_TARGET}>/LICENSE"
+    VERBATIM)
+  return()
+endif()
+
 if(APPLE)
   set(FM_BUNDLE "${FM_GAME_NAME}.app")
   set(FM_DATA_DESTINATION "${FM_BUNDLE}/Contents/Resources")

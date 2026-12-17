@@ -99,9 +99,14 @@ bool GUIView::initialize()
   // High pixel density: the swapchain matches the output's real pixels, and
   // ImGui rasterises glyphs at that density (DisplayFramebufferScale), so
   // text stays sharp on HiDPI and fractionally scaled displays.
-  window =
-      SDL_CreateWindow("Player12", 1280, 720,
-                       SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+  SDL_WindowFlags windowFlags =
+      SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef FM_IOS
+  // The whole screen, held sideways.
+  windowFlags |= SDL_WINDOW_FULLSCREEN;
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+  window = SDL_CreateWindow("Player12", 1280, 720, windowFlags);
   if (window == nullptr)
   {
     std::cerr << "Failed to create window: " << SDL_GetError() << '\n';
@@ -290,6 +295,15 @@ void GUIView::handleEvents()
     {
       running = false;
     }
+#ifdef FM_IOS
+    // iOS may end a background app without returning from run().
+    if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND &&
+        controller.isGameLoaded() &&
+        (getActiveScene() == nullptr || getActiveScene()->canSaveNow()))
+    {
+      controller.saveGame();
+    }
+#endif
 
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F12)
     {
@@ -653,6 +667,18 @@ float GUIView::displayScale() const
   {
     return 1.0F;
   }
+#ifdef FM_IOS
+  // The layout is designed for a 1280 x 720 window: shrink it towards the
+  // phone's screen, but not so far that text cannot be read.
+  int width = 0;
+  int height = 0;
+  if (SDL_GetWindowSize(window, &width, &height) && width > 0 && height > 0)
+  {
+    return std::clamp(std::min(static_cast<float>(width) / 1280.0F,
+                               static_cast<float>(height) / 720.0F),
+                      0.65F, 1.0F);
+  }
+#endif
   // Display scale = pixel density x content scale. Window coordinates (and
   // therefore ImGui's) already include the pixel density wherever the
   // platform reports one (Wayland, macOS), so only the remaining content

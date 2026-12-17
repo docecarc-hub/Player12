@@ -16,6 +16,7 @@
 #include "database/world/world_json.h"
 #include "database/world/world_schema.h"
 #include "global/language_manager.h"
+#include "global/parse_number.h"
 #include "gui/scenes/world_editor_state.h"
 #include "model/continental.h"
 
@@ -320,7 +321,7 @@ bool State::applyCup()
     {
       double number = 0;
       const auto done =
-          std::from_chars(value.data(), value.data() + value.size(), number);
+          parseFloating(value.data(), value.data() + value.size(), number);
       parsed = done.ec == std::errc() && done.ptr == value.data() + value.size()
                    ? std::optional<json>(number)
                    : std::nullopt;
