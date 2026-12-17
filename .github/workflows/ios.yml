@@ -12,7 +12,8 @@ permissions:
 jobs:
   ios:
     name: iOS arm64 (unsigned)
-    runs-on: macos-26
+    # Intel host: the arm64 macOS runners are often unavailable. The app is still arm64.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
