@@ -692,6 +692,20 @@ endif()
 # Executable
 # -----------------------------
 add_executable(${PROJECT_NAME} main.cpp)
+if(IOS)
+  # The game data goes inside the app bundle (see cmake/Packaging.cmake).
+  # Here because a build step must be added where the target is created.
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${PROJECT_SOURCE_DIR}/assets"
+      "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/assets"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf
+      "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/assets/local"
+    COMMAND ${CMAKE_COMMAND} -E copy
+      "${PROJECT_SOURCE_DIR}/LICENSE"
+      "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/LICENSE"
+    VERBATIM)
+endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE fm_ui)
 target_compile_options(${PROJECT_NAME} PRIVATE ${FM_WARNING_FLAGS})
 

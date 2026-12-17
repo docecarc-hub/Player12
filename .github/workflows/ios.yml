@@ -29,7 +29,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=OFF \
             -DSDLTTF_VENDORED=ON \
-            -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON
+            -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON \
+            -DHAVE_GNU_STRERROR_R_EXITCODE=1
 
       - name: Build
         run: cmake --build build --parallel 3 --target FootballManagement
