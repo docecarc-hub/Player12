@@ -870,8 +870,9 @@ void MatchScene::renderSandboxMatch()
   ImGui::SetNextItemWidth(62 * s());
   int view = view_mode == MatchViewMode::PITCH_2D && !sandboxTrueView() ? 0 : 1;
   if (Page::combo("##sandbox_view", &view,
-                  "2D\0"
-                  "3D\0"))
+                  view_3d_maintenance ? "2D\0"
+                                      : "2D\0"
+                                        "3D\0"))
   {
     if (view == 0 && sandbox->set_true_view)
     {
@@ -925,7 +926,7 @@ void MatchScene::renderSandboxMatch()
       show_player_names = !show_player_names;
     }
     const bool trueView = sandboxTrueView();
-    if (ImGui::Selectable("TrueView", trueView))
+    if (!view_3d_maintenance && ImGui::Selectable("TrueView", trueView))
     {
       if (sandbox->set_true_view)
       {

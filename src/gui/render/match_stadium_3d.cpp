@@ -463,7 +463,9 @@ class StandBuilder
       shape.rightStep = outward;
       shape.outward = outward;
       shape.side = side;
-      shape.awayEnd = side == Side::EAST;
+      // Visiting supporters get one corner block; the rest is the home crowd.
+      shape.awayEnd =
+          side == Side::EAST && index < Tuning::Crowd::AWAY_SECTIONS;
       buildSection(shape);
     }
   }
@@ -642,7 +644,10 @@ class StandBuilder
     if (teamFan)
     {
       const KitColors& kit = shape.awayEnd ? kits.away : kits.home;
-      return unitHash(key, 4U, 0U) < 0.75F ? kit.shirt : kit.trim;
+      // Lifted a little and mixed with the trim, so that dark club colours
+      // still read as a block under the lights.
+      return shadeColor(unitHash(key, 4U, 0U) < 0.65F ? kit.shirt : kit.trim,
+                        1.3F);
     }
     constexpr std::array<ImU32, 9> NEUTRAL{
         IM_COL32(34, 40, 62, 255),  IM_COL32(40, 40, 46, 255),
@@ -666,15 +671,21 @@ class StandBuilder
                              : CrowdFlags::HOME_FAN | CrowdFlags::CHEERS_HOME;
       const float scarfShare =
           shape.side == Side::WEST ? C::HOME_END_SCARF_SHARE : C::SCARF_SHARE;
+      // The home end behind the goal and the away block sing and bounce.
+      if (shape.awayEnd || shape.side == Side::WEST)
+      {
+        flags |= CrowdFlags::ULTRA;
+      }
       if (unitHash(key, 9U, 0U) < scarfShare)
       {
         flags |= CrowdFlags::SCARF;
       }
     }
-    else if (!shape.awayEnd && unitHash(key, 10U, 0U) < C::NEUTRAL_CHEER_SHARE)
+    else if (unitHash(key, 10U, 0U) < C::NEUTRAL_CHEER_SHARE)
     {
-      // Most of the neutral-looking crowd is local too.
-      flags |= CrowdFlags::CHEERS_HOME;
+      // Plain clothes, but still on the side of the block they sit in.
+      flags |=
+          shape.awayEnd ? CrowdFlags::CHEERS_AWAY : CrowdFlags::CHEERS_HOME;
     }
     return flags;
   }
@@ -866,12 +877,16 @@ class StandBuilder
         const auto members = static_cast<int>(clump.dotEnd - clump.dotBegin);
         if (cheersHome * 2 > members)
         {
-          clump.flags |= CrowdFlags::CHEERS_HOME;
+          clump.flags |=
+              shape.awayEnd ? CrowdFlags::CHEERS_AWAY : CrowdFlags::CHEERS_HOME;
         }
         if (cheersAway * 2 > members)
         {
           clump.flags |= CrowdFlags::CHEERS_AWAY;
         }
+        // A far clump chants as its first supporter does.
+        clump.flags |= geometry.crowd[clump.dotBegin].flags &
+                       (CrowdFlags::ULTRA | CrowdFlags::HOME_FAN);
         clump.phase = geometry.crowd[clump.dotBegin].phase;
         geometry.clumps.push_back(clump);
       }

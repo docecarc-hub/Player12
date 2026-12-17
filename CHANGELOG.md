@@ -8,6 +8,23 @@ numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The 3D match view is closed for maintenance; matches play in 2D.
+
+**Captured motion (optional)**
+- Kicks, passes, crosses, throw-ins and goal celebrations of the 3D view play
+  motion capture when `assets/local/mocap_players.bin` is present. The file is
+  not part of the repository; without it the animation stays procedural.
+
+**Brazilian Portuguese**
+- Full pt-BR translation, with Brazilian number and money formats; missing
+  keys fall back to English.
+- Turkish: the 549 missing texts (world editor, in-game editor, nations) are
+  translated.
+- The live match controls keep playback and view on one row and the manager's
+  decisions (substitutions, tactics, analysis, assistant) on the next.
+- `fm_lab matches`, `trace` and `tactics` now default to the engine the game
+  plays (Aardvark).
+
 **World databases** (#78)
 - Every new career asks which world to play in before you pick a club: the
   built-in world, a world you edit first, or a world database (`.fmdb`) you

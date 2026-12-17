@@ -55,6 +55,8 @@ std::string nativeLanguageName(Language language, const std::string& fileName)
       return "English";
     case Language::IT:
       return "Italiano";
+    case Language::BR:
+      return "Português (Brasil)";
     default:
       return fileName;
   }

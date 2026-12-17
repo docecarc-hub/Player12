@@ -19,7 +19,7 @@
   friendlies and youth contracts to the assistant manager.
 - A welcome tour, a first-week checklist, and a Help screen (F8) with the
   shortcuts and a football glossary.
-- English and Italian with locale-aware money, six themes, colour-vision
+- English, Italian and Brazilian Portuguese with locale-aware money, six themes, colour-vision
   modes, text size and interface scaling for HiDPI displays, layouts that
   adapt from 1280x720 to 4K, and keyboard shortcuts you can rebind.
 

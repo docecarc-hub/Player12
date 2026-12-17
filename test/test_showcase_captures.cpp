@@ -274,6 +274,7 @@ PlayerID affordableTarget(const GameController& controller, TeamID club,
 
 TEST(ShowcaseCaptures, ReadmeScreens)
 {
+  MatchScene::view_3d_maintenance = false;
   const char* folderSetting = std::getenv("FM_SHOWCASE_DIR");
   if (folderSetting == nullptr || *folderSetting == '\0')
     GTEST_SKIP() << "set FM_SHOWCASE_DIR to write the README screenshots";

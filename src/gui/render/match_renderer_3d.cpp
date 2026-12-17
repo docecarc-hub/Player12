@@ -26,8 +26,10 @@
 
 #include "database/datagenerator.h"
 #include "global/language_manager.h"
+#include "global/runtime_paths.h"
 #include "gui/render/match_camera_3d.h"
 #include "gui/render/match_kit_colors.h"
+#include "gui/render/match_mocap.h"
 #include "gui/render/match_player_rig.h"
 #include "gui/render/match_render_3d_tuning.h"
 #include "gui/render/match_render_math.h"
@@ -507,6 +509,135 @@ float eventEnvelope(PlayerRig::Event event, float seconds)
   return std::min(rise, fall);
 }
 
+/** The captured motion a player borrows this frame, and how much of it. */
+struct Capture
+{
+  MatchMocap::Frame frame{};
+  /** Direction the capture's forward axis points at (flat, unit). */
+  Vec3 forward{.x = 1.0F, .y = 0.0F, .z = 0.0F};
+  /** Weights of the torso and arms, of the whole body and of one leg. */
+  float upper = 0.0F;
+  float body = 0.0F;
+  float kick = 0.0F;
+  std::size_t kickLeg = 1;
+
+  /** A joint as an offset from the player's spot, legs `leg` metres long. */
+  Vec3 offset(std::size_t index, float leg) const
+  {
+    const Vec3 left{.x = -forward.y, .y = forward.x, .z = 0.0F};
+    const Vec3 point = frame[index];
+    return (forward * (point.x * leg)) + (left * (point.y * leg)) +
+           UP * (point.z * leg);
+  }
+};
+
+/** Unit vector `share` of the way from one direction to another. */
+Vec3 blendDirection(Vec3 from, Vec3 to, float share)
+{
+  return RenderMath::normalize(
+      RenderMath::lerp(from, RenderMath::normalize(to), share));
+}
+
+struct CaptureMoment
+{
+  PlayerRig::Event event = PlayerRig::Event::NONE;
+  float eventSeconds = 0.0F;
+  float eventWeight = 0.0F;
+  Vec3 eventDirection;
+  std::size_t eventLeg = 1;
+  bool throwHold = false;
+  /** 0 unless the player's side is celebrating a goal. */
+  float celebration = 0.0F;
+  float celebrationSeconds = 0.0F;
+  float stride = 0.0F;
+  std::uint32_t seed = 0;
+  Vec3 facing;
+};
+
+/**
+ * Kicks, throw-ins and goal celebrations play captured motion when the local
+ * capture file is there; everything else stays procedural.
+ */
+Capture captureFor(const MatchMocap::Library& library,
+                   const CaptureMoment& moment)
+{
+  using E = PlayerRig::Event;
+  // How long before the release the throw-in waits with the ball.
+  constexpr float THROW_LEAD = 0.15F;
+  Capture capture;
+  MatchMocap::ClipId id = MatchMocap::CLIP_COUNT;
+  switch (moment.event)
+  {
+    case E::PASS:
+      id = MatchMocap::SIDE_FOOT_KICK;
+      break;
+    case E::SHOT:
+      id = MatchMocap::POWER_KICK;
+      break;
+    case E::CROSS:
+      id = MatchMocap::LOFTED_KICK;
+      break;
+    case E::THROW:
+      id = MatchMocap::THROW_IN;
+      break;
+    case E::NONE:
+      if (moment.throwHold) id = MatchMocap::THROW_IN;
+      break;
+    case E::HEADER:
+    case E::TACKLE:
+    case E::SLIDE:
+      return capture;
+  }
+
+  if (id == MatchMocap::THROW_IN)
+  {
+    const MatchMocap::Clip& clip = library.clips[id];
+    if (clip.empty()) return capture;
+    const bool thrown = moment.event == E::THROW;
+    capture.frame =
+        MatchMocap::sample(clip, clip.contactSeconds() - THROW_LEAD +
+                                     (thrown ? moment.eventSeconds : 0.0F));
+    capture.forward = moment.facing;
+    capture.upper = thrown ? moment.eventWeight : 1.0F;
+    return capture;
+  }
+  if (id != MatchMocap::CLIP_COUNT)
+  {
+    const MatchMocap::Clip& clip = library.clips[id];
+    if (clip.empty()) return capture;
+    capture.frame =
+        MatchMocap::sample(clip, clip.contactSeconds() + moment.eventSeconds);
+    if (clip.contactLeg != moment.eventLeg)
+    {
+      capture.frame = MatchMocap::mirrored(capture.frame);
+    }
+    capture.forward = moment.eventDirection;
+    capture.upper = moment.eventWeight;
+    // The boot leaves from the ball before it takes the captured path.
+    capture.kick =
+        moment.eventWeight * PlayerRig::smoothStep(moment.eventSeconds / 0.1F);
+    capture.kickLeg = moment.eventLeg;
+    return capture;
+  }
+
+  // Running celebrations stay procedural; the capture takes over as he stops.
+  const float weight = moment.celebration *
+                       (1.0F - std::clamp(moment.stride * 2.0F, 0.0F, 1.0F));
+  if (weight <= 0.0F) return capture;
+  const MatchMocap::Clip& clip =
+      library.clips[MatchMocap::CELEBRATION_1 + (moment.seed % 3U)];
+  if (clip.empty()) return capture;
+  capture.frame =
+      MatchMocap::sample(clip,
+                         moment.celebrationSeconds +
+                             (static_cast<float>(moment.seed % 16U) * 0.11F),
+                         true);
+  capture.forward = moment.facing;
+  capture.upper = weight;
+  capture.body = weight;
+  return capture;
+}
+
 bool outsideClipVolume(std::span<const ClipVertex> vertices)
 {
   bool left = true;
@@ -574,6 +705,9 @@ struct MatchRenderer3D::State
 {
   Stadium3D::Geometry geometry;
   bool geometryBuilt = false;
+  /** Local motion capture; empty without the file. */
+  const MatchMocap::Library mocap = MatchMocap::load(
+      RuntimePaths::assetRoot() / "assets" / "local" / "mocap_players.bin");
   TeamID homeTeam = 0;
   TeamID awayTeam = 0;
   MatchKits kits;
@@ -639,6 +773,9 @@ struct MatchRenderer3D::State
   /** 0..1 build-up of the crowd rising for a shot or a chance. */
   float crowdTension = 0.0F;
   std::array<float, Stadium3D::CROWD_PHASES> crowdRise{};
+  /** This frame's bounce of the organised home and away supporters. */
+  float homeChant = 0.0F;
+  float awayChant = 0.0F;
   /** CHEERS_* bit of the celebrating supporters (0: nobody). */
   std::byte cheeringMask = std::byte{0};
   int batchVertices = 0;
@@ -1557,6 +1694,14 @@ void MatchRenderer3D::State::updateCrowdMotion()
                                                (0.85F + 0.3F * rate)) +
                                               (offset * 3.0F)));
   }
+  // The two ends take turns singing; a goal replaces the chant.
+  const float turn = std::sin(elapsedSeconds * C::CHANT_TURN_SPEED);
+  const float bounce =
+      reducedMotion || (goal.active && crowdCelebration > 0.0F)
+          ? 0.0F
+          : C::CHANT_HOP * std::abs(std::sin(elapsedSeconds * C::CHANT_SPEED));
+  homeChant = bounce * std::clamp((turn + 0.4F) * 2.0F, 0.0F, 1.0F);
+  awayChant = bounce * std::clamp((0.4F - turn) * 2.0F, 0.0F, 1.0F);
   cheeringMask = std::byte{0};
   if (goal.active && crowdCelebration > 0.0F)
   {
@@ -1663,7 +1808,11 @@ void MatchRenderer3D::State::drawCrowd(const Stadium3D::Face& face)
       {
         const bool hopping =
             cheering && (clump.flags & cheeringMask) != std::byte{0};
-        const float hop = (crowdRise[clump.phase] +
+        const float chant = (clump.flags & Flags::ULTRA) == std::byte{0} ? 0.0F
+                            : (clump.flags & Flags::HOME_FAN) != std::byte{0}
+                                ? homeChant
+                                : awayChant;
+        const float hop = (crowdRise[clump.phase] + chant +
                            (hopping ? crowdHop[clump.phase] : 0.0F)) *
                           C::DOT_HEIGHT * clumpInverse;
         upper.x += upX * hop;
@@ -1714,7 +1863,11 @@ void MatchRenderer3D::State::drawCrowd(const Stadium3D::Face& face)
       }
       const bool celebrating =
           cheering && (dot.flags & cheeringMask) != std::byte{0};
-      const float lift = crowdSway[dot.phase] + crowdRise[dot.phase] +
+      const float chant = (dot.flags & Flags::ULTRA) == std::byte{0} ? 0.0F
+                          : (dot.flags & Flags::HOME_FAN) != std::byte{0}
+                              ? homeChant
+                              : awayChant;
+      const float lift = crowdSway[dot.phase] + crowdRise[dot.phase] + chant +
                          (celebrating ? crowdHop[dot.phase] : 0.0F);
       base.x += dx * lift;
       base.y += dy * lift;
@@ -1890,22 +2043,20 @@ void MatchRenderer3D::State::drawStadium()
 {
   using S = Tuning::Stands;
   const Vec3 eye = projection.eye;
-  const bool belowRoofs = eye.z < Tuning::Camera::STAND_CLEAR_HEIGHT;
   sectionOrder.clear();
   for (std::uint32_t index = 0;
        index < static_cast<std::uint32_t>(geometry.sections.size()); ++index)
   {
     const Stadium3D::Section& section = geometry.sections[index];
-    // A stand the eye sits in (or behind, below roof level) is never drawn:
-    // real broadcasts do not show the gantry's own stand either. High
-    // cameras look over the roofs and draw every stand.
-    if (belowRoofs &&
-        ((section.side == Stadium3D::Side::SOUTH && eye.y < -S::SIDE_FRONT) ||
-         (section.side == Stadium3D::Side::NORTH &&
-          eye.y > WIDTH + S::SIDE_FRONT) ||
-         (section.side == Stadium3D::Side::WEST && eye.x < -S::END_FRONT) ||
-         (section.side == Stadium3D::Side::EAST &&
-          eye.x > LENGTH + S::END_FRONT)))
+    // A stand the eye sits in or behind is never drawn, at any height (its
+    // roof would cover the pitch): real broadcasts do not show the gantry's
+    // own stand either.
+    if ((section.side == Stadium3D::Side::SOUTH && eye.y < -S::SIDE_FRONT) ||
+        (section.side == Stadium3D::Side::NORTH &&
+         eye.y > WIDTH + S::SIDE_FRONT) ||
+        (section.side == Stadium3D::Side::WEST && eye.x < -S::END_FRONT) ||
+        (section.side == Stadium3D::Side::EAST &&
+         eye.x > LENGTH + S::END_FRONT))
     {
       continue;
     }
@@ -2540,16 +2691,32 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
     pose.armSpread[index] = outward * 0.08F;
     pose.elbow[index] = P::ELBOW_BEND + (gait.elbow - P::ELBOW_BEND) * motion;
   }
+  // Running: the shoulders turn against the legs. Standing: slow breathing,
+  // each player on his own rhythm, so nobody looks frozen.
+  const float legSplit = std::clamp(
+      RenderMath::dot(slot.feet[0].position - slot.feet[1].position, forward) /
+          (2.0F * halfStance),
+      -1.0F, 1.0F);
+  const float breath =
+      reducedMotion
+          ? 0.0F
+          : (1.0F - motion) * std::sin((elapsedSeconds * 2.2F) +
+                                       static_cast<float>(look.seed % 11U));
+  for (std::size_t index = 0; index < 2; ++index)
+  {
+    pose.armSpread[index] += (index == 0 ? 1.0F : -1.0F) * breath * 0.035F;
+  }
   // Lean into acceleration, sit back when braking, bank into turns.
   const float accelerationLean = std::clamp(
       slot.acceleration * Q::ACCEL_LEAN, -Q::MAX_BRAKE_LEAN, Q::MAX_ACCEL_LEAN);
-  pose.lean = motion * gait.lean + accelerationLean;
+  pose.lean = motion * gait.lean + accelerationLean + (breath * 0.02F);
   pose.turnRoll =
       std::clamp(slot.turnRate * player.speedMetresPerSecond * Q::TURN_LEAN,
                  -Q::MAX_TURN_LEAN, Q::MAX_TURN_LEAN);
   // Sharp turns lead with the shoulders.
   pose.twist = std::clamp(slot.turnRate * Q::TWIST_PER_TURN_RATE, -Q::MAX_TWIST,
-                          Q::MAX_TWIST);
+                          Q::MAX_TWIST) +
+               (motion * gait.arm * 0.2F * legSplit);
   const float stop = std::clamp(
       (-slot.acceleration - Q::STOP_DECELERATION) / Q::STOP_DECELERATION, 0.0F,
       1.0F);
@@ -2805,8 +2972,44 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
   // pose already sets its height above the turf through pose.lift.
   const Vec3 divePivot =
       player.fallen ? Vec3{} : (UP - hipUp) * (P::HIP_HEIGHT * scale);
-  const Vec3 pelvis = root + lunge + UP * pelvisHeight + divePivot;
+  Vec3 pelvis = root + lunge + UP * pelvisHeight + divePivot;
   const float objectDepth = anchor.depth;
+
+  // Captured motion, when this moment has a clip.
+  Capture capture;
+  if (!player.fallen && slot.diveBlend <= 0.05F)
+  {
+    capture = captureFor(
+        mocap, {.event = slot.event,
+                .eventSeconds = eventTime,
+                .eventWeight = eventWeight,
+                .eventDirection = slot.eventDirection,
+                .eventLeg = slot.eventLeg,
+                .throwHold = action == PlayerRig::Action::THROW_IN,
+                .celebration = celebrating && mood != GoalMood::DEJECTED
+                                   ? celebrationWeight
+                                   : 0.0F,
+                .celebrationSeconds = goal.celebrationSeconds,
+                .stride = stride,
+                .seed = look.seed,
+                .facing = forward});
+  }
+  const float legMetres = (P::THIGH_LENGTH + P::SHIN_LENGTH) * scale;
+  const auto captured = [&](std::size_t index)
+  { return capture.offset(index, legMetres); };
+  // The way the shorts face.
+  Vec3 hipForward = forward;
+  Vec3 hipSide = bodySide;
+  if (capture.body > 0.0F)
+  {
+    pelvis = RenderMath::lerp(pelvis, root + captured(MatchMocap::PELVIS),
+                              capture.body);
+    Vec3 across = captured(MatchMocap::joint(0, MatchMocap::HIP)) -
+                  captured(MatchMocap::joint(1, MatchMocap::HIP));
+    across.z = 0.0F;
+    hipSide = blendDirection(bodySide, across, capture.body);
+    hipForward = RenderMath::normalize(RenderMath::cross(hipSide, UP));
+  }
 
   // Leg targets: the planted (or swinging) feet, lifted with the body when
   // airborne, bent by the keeper's dive, and handed to the kick or tackle
@@ -2902,6 +3105,35 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
     }
   }
 
+  std::array<float, 2> legCapture{};
+  std::array<Vec3, 2> capturePole{};
+  for (std::size_t index = 0; index < 2; ++index)
+  {
+    const float weight =
+        std::max(capture.body, index == capture.kickLeg ? capture.kick : 0.0F);
+    legCapture[index] = weight;
+    if (weight <= 0.0F)
+    {
+      continue;
+    }
+    const Vec3 hip = captured(MatchMocap::joint(index, MatchMocap::HIP));
+    const Vec3 kneeAt = captured(MatchMocap::joint(index, MatchMocap::KNEE));
+    const Vec3 foot = captured(MatchMocap::joint(index, MatchMocap::ANKLE));
+    Vec3 target = hipJoint[index] + (foot - hip);
+    target.z = std::max(target.z, ankleHeight * 0.8F);
+    ankleTarget[index] = RenderMath::lerp(ankleTarget[index], target, weight);
+    // A straight leg bends the way the captured hips face.
+    const Vec3 across = captured(MatchMocap::joint(0, MatchMocap::HIP)) -
+                        captured(MatchMocap::joint(1, MatchMocap::HIP));
+    capturePole[index] = kneeAt - (hip + foot) * 0.5F +
+                         RenderMath::normalize(RenderMath::cross(across, UP)) *
+                             (0.1F * legMetres);
+    if (weight > 0.5F)
+    {
+      planted[index] = false;
+    }
+  }
+
   // --- legs ---------------------------------------------------------------
   std::array<Vec3, 2> knee{};
   std::array<Vec3, 2> ankle{};
@@ -2920,7 +3152,11 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
     }
     const PlayerRig::TwoBone leg = PlayerRig::solveTwoBone(
         hipJoint[index], target, P::THIGH_LENGTH * scale,
-        P::SHIN_LENGTH * scale, kneePole);
+        P::SHIN_LENGTH * scale,
+        legCapture[index] > 0.0F
+            ? blendDirection(RenderMath::normalize(kneePole),
+                             capturePole[index], legCapture[index])
+            : kneePole);
     knee[index] = leg.middle;
     ankle[index] = leg.end;
   }
@@ -2939,6 +3175,17 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
     {
       footForward = RenderMath::normalize(footForward * std::cos(heel[index]) -
                                           UP * std::sin(heel[index]));
+    }
+    if (legCapture[index] > 0.0F)
+    {
+      footForward = blendDirection(
+          footForward,
+          captured(MatchMocap::joint(index, MatchMocap::TOE)) -
+              captured(MatchMocap::joint(index, MatchMocap::ANKLE)),
+          legCapture[index]);
+      // Never straight up or down: the boot needs a side to be built from.
+      footForward.z = std::clamp(footForward.z, -0.9F, 0.9F);
+      footForward = RenderMath::normalize(footForward);
     }
     // Thigh: the shorts leg over the top, bare above the knee.
     const Vec3 hem =
@@ -3023,11 +3270,25 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
       forward * std::cos(pose.twist) + bodySide * std::sin(pose.twist);
   const Vec3 twistedSide =
       bodySide * std::cos(pose.twist) - forward * std::sin(pose.twist);
-  const Vec3 torsoUp =
+  Vec3 torsoUp =
       bodyUp * std::cos(pose.lean) + twistedForward * std::sin(pose.lean);
-  const Vec3 torsoForward =
+  Vec3 torsoForward =
       twistedForward * std::cos(pose.lean) - bodyUp * std::sin(pose.lean);
-  const Vec3 torsoSide = RenderMath::normalize(twistedSide);
+  Vec3 torsoSide = RenderMath::normalize(twistedSide);
+  if (capture.upper > 0.0F)
+  {
+    torsoUp = blendDirection(
+        torsoUp, captured(MatchMocap::CHEST) - captured(MatchMocap::PELVIS),
+        capture.upper);
+    const Vec3 across =
+        blendDirection(torsoSide,
+                       captured(MatchMocap::joint(0, MatchMocap::SHOULDER)) -
+                           captured(MatchMocap::joint(1, MatchMocap::SHOULDER)),
+                       capture.upper);
+    torsoSide = RenderMath::normalize(
+        across - torsoUp * RenderMath::dot(across, torsoUp));
+    torsoForward = RenderMath::normalize(RenderMath::cross(torsoSide, torsoUp));
+  }
   const Vec3 hips =
       pelvis + bodyUp * ((P::SHORTS_HEIGHT - P::HIP_HEIGHT) * scale);
   const Vec3 waist =
@@ -3041,8 +3302,8 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
   }
   else
   {
-    orientedBox(hips, forward * (P::SHORTS_HALF_DEPTH * bulk),
-                bodySide * (P::SHORTS_HALF_WIDTH * bulk),
+    orientedBox(hips, hipForward * (P::SHORTS_HALF_DEPTH * bulk),
+                hipSide * (P::SHORTS_HALF_WIDTH * bulk),
                 bodyUp * (P::SHORTS_HALF_HEIGHT * scale), kit.shorts,
                 objectDepth);
   }
@@ -3109,7 +3370,13 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
   }
 
   // --- arms -----------------------------------------------------------------
-  const Vec3 headCentre = chest + torsoUp * (P::NECK_LENGTH * scale);
+  const Vec3 neckUp = capture.upper > 0.0F
+                          ? blendDirection(torsoUp,
+                                           captured(MatchMocap::HEAD) -
+                                               captured(MatchMocap::NECK),
+                                           capture.upper)
+                          : torsoUp;
+  const Vec3 headCentre = chest + neckUp * (P::NECK_LENGTH * scale);
   const BodyFrame armFrame{
       .up = torsoUp, .forward = torsoForward, .side = torsoSide};
   std::array<Vec3, 2> handTarget{};
@@ -3169,6 +3436,7 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
   }
   const float upperArm = P::UPPER_ARM_LENGTH * scale;
   const float forearm = P::FOREARM_LENGTH * scale;
+  Vec3 wristSum;
   for (std::size_t index = 0; index < 2; ++index)
   {
     const float sideSign = index == 0 ? 1.0F : -1.0F;
@@ -3191,6 +3459,20 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
       elbow = arm.middle;
       wrist = arm.end;
     }
+    if (capture.upper > 0.0F)
+    {
+      const Vec3 from =
+          captured(MatchMocap::joint(index, MatchMocap::SHOULDER));
+      const Vec3 bend = captured(MatchMocap::joint(index, MatchMocap::ELBOW));
+      const Vec3 hand = captured(MatchMocap::joint(index, MatchMocap::WRIST));
+      const Vec3 upperDirection = blendDirection(
+          RenderMath::normalize(elbow - shoulder), bend - from, capture.upper);
+      const Vec3 lowerDirection = blendDirection(
+          RenderMath::normalize(wrist - elbow), hand - bend, capture.upper);
+      elbow = shoulder + upperDirection * upperArm;
+      wrist = elbow + lowerDirection * forearm;
+    }
+    wristSum = wristSum + wrist;
     // Short sleeves (keepers wear long ones).
     const Vec3 cuff = RenderMath::lerp(shoulder, elbow, P::SLEEVE_SHARE);
     const Vec3 armHint = torsoForward;
@@ -3231,6 +3513,13 @@ void MatchRenderer3D::State::addPlayer(const MatchRenderPlayer& player,
                   torsoSide * (half * 0.6F), handDirection * half, hands,
                   objectDepth);
     }
+  }
+
+  // A captured throw carries the ball in the hands it draws.
+  if (heldBy == &player && !keeper && capture.upper > 0.0F)
+  {
+    heldBallWorld = wristSum * 0.5F + torsoUp * (0.05F * scale);
+    heldBallPlaced = true;
   }
 
   // --- neck and head ---------------------------------------------------------

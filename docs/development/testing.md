@@ -137,6 +137,10 @@ ranges:
 
 `./build/release-tests/src/fm_lab --help` lists every option. The lab writes
 `report.md` and `metrics.json` to its output directory. Compare before/after
+`matches`, `trace` and `tactics` default to the engine the game plays
+(Aardvark); pass `--brains`, `--bodies` and the other part options to measure
+another one.
+
 results using the same seeds, ratings, count and fidelity; see
 [Extending and modding](extending-and-modding.md#validate-a-behavior-change).
 

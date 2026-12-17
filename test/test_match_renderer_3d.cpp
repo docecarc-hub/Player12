@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <numbers>
@@ -32,6 +33,7 @@
 #include "gui/gui_view.h"
 #include "gui/render/match_camera_3d.h"
 #include "gui/render/match_kit_colors.h"
+#include "gui/render/match_mocap.h"
 #include "gui/render/match_player_rig.h"
 #include "gui/render/match_render_3d_tuning.h"
 #include "gui/render/match_render_math.h"
@@ -1012,6 +1014,58 @@ TEST(MatchRenderer3DRig, KickPutsTheAnkleOnTheBallAtContact)
                 .z);
 }
 
+TEST(MatchRenderer3DMocap, MissingOrDamagedFilesGiveNoClips)
+{
+  const auto path =
+      std::filesystem::temp_directory_path() / "fm_mocap_damaged.bin";
+  std::filesystem::remove(path);
+  for (const MatchMocap::Clip& clip : MatchMocap::load(path).clips)
+  {
+    EXPECT_TRUE(clip.empty());
+  }
+  // A valid header that promises more frames than the file holds.
+  {
+    std::ofstream file(path, std::ios::binary);
+    const std::array<std::uint32_t, 6> header{1, 1, 0, 100, 0, 1};
+    file.write("P12M", 4);
+    file.write(reinterpret_cast<const char*>(header.data()), sizeof header);
+  }
+  for (const MatchMocap::Clip& clip : MatchMocap::load(path).clips)
+  {
+    EXPECT_TRUE(clip.empty());
+  }
+  std::filesystem::remove(path);
+}
+
+TEST(MatchRenderer3DMocap, SamplingHoldsTheEndsAndBouncesWithoutJumps)
+{
+  MatchMocap::Clip clip;
+  clip.frames.resize(61);
+  for (std::size_t index = 0; index < clip.frames.size(); ++index)
+  {
+    clip.frames[index][MatchMocap::PELVIS].z = static_cast<float>(index);
+  }
+  const auto height = [&](float seconds, bool bounce)
+  { return MatchMocap::sample(clip, seconds, bounce)[MatchMocap::PELVIS].z; };
+  EXPECT_FLOAT_EQ(height(-1.0F, false), 0.0F);
+  EXPECT_FLOAT_EQ(height(5.0F, false), 60.0F);
+  EXPECT_NEAR(height(0.5F, false), 30.0F, 1e-3F);
+  EXPECT_NEAR(height(1.5F, true), 30.0F, 1e-3F);
+  EXPECT_NEAR(height(2.0F, true), 0.0F, 1e-3F);
+}
+
+TEST(MatchRenderer3DMocap, MirroringSwapsTheSides)
+{
+  MatchMocap::Frame frame{};
+  frame[MatchMocap::joint(0, MatchMocap::ANKLE)] = {
+      .x = 1.0F, .y = 0.3F, .z = 0.1F};
+  const MatchMocap::Frame other = MatchMocap::mirrored(frame);
+  const RenderMath::Vec3 right = other[MatchMocap::joint(1, MatchMocap::ANKLE)];
+  EXPECT_FLOAT_EQ(right.x, 1.0F);
+  EXPECT_FLOAT_EQ(right.y, -0.3F);
+  EXPECT_FLOAT_EQ(right.z, 0.1F);
+}
+
 TEST(MatchRenderer3DStadium, DaylightLightsTheStandsAndShadesUnderTheRoof)
 {
   const auto luminance = [](ImU32 color)
@@ -1088,6 +1142,7 @@ class MatchRenderer3DSceneTest : public ::testing::Test
 
 TEST_F(MatchRenderer3DSceneTest, SwitchesViewsAndCapturesFrames)
 {
+  MatchScene::view_3d_maintenance = false;
   // GUIView is only used as the controller gateway for the scene; it is never
   // initialised and outlives the SDL/ImGui objects created below.
   GUIView view(*controller);

@@ -78,6 +78,8 @@
   "SUBSTITUTION_BENCH": "Bench",
   "SUBSTITUTION_CLOSE": "Close",
   "MATCH_VIEW_3D": "3D View (V)",
+
+  "MATCH_VIEW_3D_MAINTENANCE": "3D under maintenance",
   "MATCH_VIEW_2D": "2D View (V)",
   "MATCH_CAMERA": "Camera:",
   "MATCH_CAMERA_BROADCAST": "Broadcast (1)",

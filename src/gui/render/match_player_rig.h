@@ -423,12 +423,12 @@ inline Swing followThroughFor(Event event)
   switch (event)
   {
     case SHOT:
-      return {0.55f, 0.05f, 0.7f};
+      return {0.75f, 0.1f, 0.95f};
     case CROSS:
-      return {0.4f, 0.32f, 0.6f};
+      return {0.55f, 0.42f, 0.8f};
     case PASS:
     default:
-      return {0.38f, 0.08f, 0.22f};
+      return {0.46f, 0.1f, 0.3f};
   }
 }
 
@@ -436,7 +436,7 @@ inline Swing followThroughFor(Event event)
 struct KickTiming
 {
   float contactHold = 0.05f;
-  float followThrough = 0.26f;
+  float followThrough = 0.34f;
   float recover = 0.26f;
   float total() const { return contactHold + followThrough + recover; }
 };

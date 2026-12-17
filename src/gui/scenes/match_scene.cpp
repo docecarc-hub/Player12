@@ -1162,6 +1162,12 @@ void MatchScene::handleEvent(const SDL_Event& event)
       showTactics(!show_tactics);
       return;
     }
+    // Nothing opens the 3D view from the keyboard while it is closed.
+    const bool closed3d = view_3d_maintenance && view_mode == PITCH_2D;
+    if (closed3d && keys.matches(Ids::CAMERA_VIEW_TOGGLE, key))
+    {
+      return;
+    }
     if (keys.matches(Ids::CAMERA_VIEW_TOGGLE, key))
     {
       setViewMode(view_mode == PITCH_2D ? BROADCAST_3D : PITCH_2D);
@@ -1180,10 +1186,10 @@ void MatchScene::handleEvent(const SDL_Event& event)
       {
         continue;
       }
-      setCameraMode(mode);
+      if (!closed3d) setCameraMode(mode);
       return;
     }
-    if (keys.matches(Ids::CAMERA_FOLLOW_BALL, key))
+    if (!closed3d && keys.matches(Ids::CAMERA_FOLLOW_BALL, key))
     {
       setFreeFollowBall(!free_follow_ball ||
                         camera_mode != MatchCameraMode::FREE);
@@ -1874,24 +1880,6 @@ void MatchScene::renderControls()
   {
     sandbox->on_controls();
   }
-  if (managed_is_home)
-  {
-    UI::sameLineIfFits(UI::buttonWidth(LOC("MATCH_ANALYSIS")));
-    // Toggles the analysis panel (it never covers these controls).
-    if (UI::toggleButton(LOC("MATCH_ANALYSIS"), analysis_panel.isOpen()))
-    {
-      if (analysis_panel.isOpen())
-      {
-        analysis_panel.close();
-      }
-      else
-      {
-        analysis_panel.openNow(guiView->getController(), *engine, home_team_id,
-                               away_team_id);
-      }
-    }
-  }
-
   // Segmented speed control: real time up to 16x, or highlights only. A
   // played match runs in real time.
   const auto& speeds = MatchSceneTuning::Controls::SPEED_STEPS;
@@ -1946,6 +1934,25 @@ void MatchScene::renderControls()
     ImGui::PopID();
   }
 
+  const float viewWidth = scaled(MatchSceneTuning::Controls::VIEW_BUTTON_WIDTH);
+  UI::sameLineIfFits(viewWidth);
+  const bool closed3d = view_3d_maintenance && view_mode == PITCH_2D;
+  const char* viewLabel = closed3d ? LOC("MATCH_VIEW_3D_MAINTENANCE")
+                          : view_mode == PITCH_2D ? LOC("MATCH_VIEW_3D")
+                                                  : LOC("MATCH_VIEW_2D");
+  ImGui::BeginDisabled(closed3d);
+  if (ImGui::Button(
+          viewLabel,
+          ImVec2(
+              std::max(viewWidth, ImGui::CalcTextSize(viewLabel).x +
+                                      2.0F * ImGui::GetStyle().FramePadding.x),
+              0.0F)))
+  {
+    setViewMode(view_mode == PITCH_2D ? BROADCAST_3D : PITCH_2D);
+  }
+  ImGui::EndDisabled();
+
+  // The manager's own decisions start a row of their own, below playback.
   const int used = managed_is_home.has_value()
                        ? engine->getSubstitutionsUsed(*managed_is_home)
                        : 0;
@@ -1956,7 +1963,6 @@ void MatchScene::renderControls()
                MatchChanges::maxSubstitutions(*engine));
   const float subsWidth =
       scaled(MatchSceneTuning::Controls::SUBSTITUTION_BUTTON_WIDTH);
-  UI::sameLineIfFits(subsWidth);
   ImGui::BeginDisabled(!managed_is_home.has_value() || match_finished);
   if (ImGui::Button(subsLabel.data(), ImVec2(subsWidth, 0.0F)))
   {
@@ -1977,13 +1983,22 @@ void MatchScene::renderControls()
   }
   ImGui::EndDisabled();
 
-  const float viewWidth = scaled(MatchSceneTuning::Controls::VIEW_BUTTON_WIDTH);
-  UI::sameLineIfFits(viewWidth);
-  if (ImGui::Button(
-          view_mode == PITCH_2D ? LOC("MATCH_VIEW_3D") : LOC("MATCH_VIEW_2D"),
-          ImVec2(viewWidth, 0.0F)))
+  if (managed_is_home)
   {
-    setViewMode(view_mode == PITCH_2D ? BROADCAST_3D : PITCH_2D);
+    UI::sameLineIfFits(UI::buttonWidth(LOC("MATCH_ANALYSIS")));
+    // Toggles the analysis panel (it never covers these controls).
+    if (UI::toggleButton(LOC("MATCH_ANALYSIS"), analysis_panel.isOpen()))
+    {
+      if (analysis_panel.isOpen())
+      {
+        analysis_panel.close();
+      }
+      else
+      {
+        analysis_panel.openNow(guiView->getController(), *engine, home_team_id,
+                               away_team_id);
+      }
+    }
   }
 
   // What the assistant manager may decide on the manager's behalf.
@@ -2624,7 +2639,11 @@ void MatchScene::renderFocusHud(ImVec2 origin, ImVec2 size)
       }
     }
     ImGui::SameLine();
-    if (ImGui::Button(view_mode == MatchViewMode::PITCH_2D
+    const bool closed3d =
+        view_3d_maintenance && view_mode == MatchViewMode::PITCH_2D;
+    ImGui::BeginDisabled(closed3d);
+    if (ImGui::Button(closed3d ? LOC("MATCH_VIEW_3D_MAINTENANCE")
+                      : view_mode == MatchViewMode::PITCH_2D
                           ? LOC("MATCH_VIEW_3D")
                           : LOC("MATCH_VIEW_2D")))
     {
@@ -2632,6 +2651,7 @@ void MatchScene::renderFocusHud(ImVec2 origin, ImVec2 size)
                       ? MatchViewMode::BROADCAST_3D
                       : MatchViewMode::PITCH_2D);
     }
+    ImGui::EndDisabled();
     ImGui::SameLine();
     if (UI::primaryButton(LOC("MATCH_FOCUS_EXIT")))
     {

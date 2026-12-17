@@ -178,6 +178,13 @@ class MatchScene : public GUIScene
   std::unique_ptr<IMatchRenderer> renderer_2d;
   std::unique_ptr<IMatchRenderer> renderer_3d;
   MatchViewMode view_mode = MatchViewMode::PITCH_2D;
+
+ public:
+  /** The 3D view is closed to the player while it is being reworked: no key
+   * or button opens it. Tests of the 3D view clear this. */
+  static inline bool view_3d_maintenance = true;
+
+ private:
   MatchCameraMode camera_mode = MatchCameraMode::BROADCAST;
   bool show_player_names = false;
   /** Kick-off of today's fixture (minutes after midnight, -1 unknown). */

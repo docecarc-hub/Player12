@@ -78,6 +78,8 @@
   "SUBSTITUTION_BENCH": "Panchina",
   "SUBSTITUTION_CLOSE": "Chiudi",
   "MATCH_VIEW_3D": "Vista 3D (V)",
+
+  "MATCH_VIEW_3D_MAINTENANCE": "3D in manutenzione",
   "MATCH_VIEW_2D": "Vista 2D (V)",
   "MATCH_CAMERA": "Telecamera:",
   "MATCH_CAMERA_BROADCAST": "Televisiva (1)",

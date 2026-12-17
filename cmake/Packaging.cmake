@@ -87,6 +87,7 @@ install(DIRECTORY assets
   COMPONENT ${FM_COMPONENT}
   PATTERN "imgui.ini" EXCLUDE
   PATTERN "config/settings.json" EXCLUDE
+  PATTERN "assets/local" EXCLUDE
   PATTERN ".DS_Store" EXCLUDE)
 
 # -----------------------------------------------------------------------------

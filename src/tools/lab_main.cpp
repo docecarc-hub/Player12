@@ -64,6 +64,8 @@ constexpr float SPREAD_MAX_RATING = 80.0F;
 [[maybe_unused]] constexpr int PRIORITY_INCREMENT = 10;
 constexpr double TWO_POW_32 = 4294967296.0;
 constexpr std::uint64_t SPREAD_SALT = 0x5EED5EEDULL;
+// matches, trace and tactics measure the engine the game plays.
+constexpr const char* DEFAULT_ENGINE = "aardvark";
 
 constexpr std::string_view USAGE = R"(fm_lab - headless balance lab
 
@@ -143,32 +145,33 @@ touch-sensitivity
 Fidelity: full (default, the live engine's 10 Hz step) or background (the
 cheaper step unwatched fixtures use); compare both to check equivalence.
 
-Every choice below defaults to binturong, as the match sandbox and its
-drills do.
+matches, trace and tactics default every choice below to aardvark, the
+engine the game plays. drill and session use the match sandbox's defaults,
+binturong throughout.
 
-Brains: each side's decision-making, binturong (default), aardvark or
+Brains: each side's decision-making, aardvark, binturong or
 capybara; one name sets both sides ("--brains capybara"), two set home and
 away ("--brains binturong,capybara").
 
 Bodies: each side's players' bodies (movement, fitness, kicking, first
-touch, goalkeeping), binturong (default) or aardvark, set the same way.
+touch, goalkeeping), aardvark or binturong, set the same way.
 
 Handshake: how the inputs become match state (attribute scale, physical
-limits, roles), one for the match: binturong (default) or aardvark.
+limits, roles), one for the match: aardvark or binturong.
 
 Referee: the officials' judgement (fouls, cards, advantage, offside calls,
-added time), one for the match: binturong (default) or aardvark.
+added time), one for the match: aardvark or binturong.
 
 Managers: each side's AI manager (substitutions, who comes on, late shouts),
-binturong (default) or aardvark, set the same way as the brains.
+aardvark or binturong, set the same way as the brains.
 
 Ball: the ball physics (flight, drag, bounces, rolling, swerve, and the
-launch solvers), one for the match: binturong (default) or aardvark.
+launch solvers), one for the match: aardvark or binturong.
 
 Out of play: goals, the woodwork, corners, goal kicks, throw-ins and every
-restart set up and taken, one for the match: binturong (default) or aardvark.
+restart set up and taken, one for the match: aardvark or binturong.
 
-Possession: binturong (default) or aardvark.
+Possession: aardvark or binturong.
 
 Home advantage: the home side's edge on attributes, execution and
 refereeing (MatchContext::homeAdvantageScale), 0 a neutral venue (default)
@@ -178,7 +181,8 @@ option existed).
 Knobs (matches): tuning knobs set for every match, by their registry names,
 separated by semicolons: first-touch knobs ("Angle fail base") and strike
 knobs by kind ("Ground pass: Angle fail base"); the rest keep their tuned
-values. Example: --knobs "Ground pass: Angle jitter=0.08;Comfort gap=0.4".
+values. They tune the Binturong bodies only (--bodies binturong). Example:
+--bodies binturong --knobs "Ground pass: Angle jitter=0.08;Comfort gap=0.4".
 
 Threads: --threads, else FM_SIM_THREADS, else 4 (max 8); the process lowers
 its own priority. Output: report.md and metrics.json in --out-dir (default a
@@ -402,10 +406,10 @@ bool backgroundFidelity(const Arguments& arguments)
   return fidelity == "background";
 }
 
-/** --brains HOME,AWAY (or one brain for both sides); default binturong. */
+/** --brains HOME,AWAY (or one brain for both sides); default DEFAULT_ENGINE. */
 std::array<BrainId, 2> brainPair(const Arguments& arguments)
 {
-  const std::string text = arguments.value("--brains").value_or("binturong");
+  const std::string text = arguments.value("--brains").value_or(DEFAULT_ENGINE);
   const auto brains = parseBrainPair(text);
   if (!brains)
   {
@@ -455,11 +459,11 @@ std::array<std::optional<Lab::FormationSlots>, 2> formationPair(
           lookup(std::string_view(*text).substr(comma + 1))};
 }
 
-/** --bodies HOME,AWAY (or one body for both sides); default binturong, as
- * the match sandbox and its drills (the game xG maps are measured on it). */
+/** --bodies HOME,AWAY (or one body for both sides); default DEFAULT_ENGINE; the
+ * match sandbox and its drills keep their own Binturong settings. */
 std::array<BodyId, 2> bodyPair(const Arguments& arguments)
 {
-  const std::string text = arguments.value("--bodies").value_or("binturong");
+  const std::string text = arguments.value("--bodies").value_or(DEFAULT_ENGINE);
   const auto bodies = parseBodyPair(text);
   if (!bodies)
   {
@@ -559,10 +563,12 @@ std::string bodiesParameter(std::array<BodyId, 2> bodies)
                      bodyName(bodies[1]));
 }
 
-/** --handshake aardvark|binturong (one for the match); default binturong. */
+/** --handshake aardvark|binturong (one for the match); default DEFAULT_ENGINE.
+ */
 HandshakeId handshakeOption(const Arguments& arguments)
 {
-  const std::string text = arguments.value("--handshake").value_or("binturong");
+  const std::string text =
+      arguments.value("--handshake").value_or(DEFAULT_ENGINE);
   const auto handshake = handshakeFromKey(text);
   if (!handshake)
   {
@@ -572,7 +578,7 @@ HandshakeId handshakeOption(const Arguments& arguments)
 }
 
 /** --referee, --managers HOME,AWAY, --ball, --out-of-play and --possession;
- * each binturong by default, as the match sandbox. */
+ * each DEFAULT_ENGINE by default. */
 struct SeamChoices
 {
   RefereeId referee = RefereeId::BINTURONG;
@@ -586,14 +592,14 @@ SeamChoices seamChoices(const Arguments& arguments)
 {
   SeamChoices choice;
   const auto referee =
-      refereeFromKey(arguments.value("--referee").value_or("binturong"));
+      refereeFromKey(arguments.value("--referee").value_or(DEFAULT_ENGINE));
   if (!referee)
   {
     throw UsageError("--referee must be aardvark or binturong");
   }
   choice.referee = *referee;
   const auto managers =
-      parseManagerPair(arguments.value("--managers").value_or("binturong"));
+      parseManagerPair(arguments.value("--managers").value_or(DEFAULT_ENGINE));
   if (!managers)
   {
     throw UsageError(
@@ -602,21 +608,21 @@ SeamChoices seamChoices(const Arguments& arguments)
   }
   choice.managers = *managers;
   const auto ball =
-      ballPhysicsFromKey(arguments.value("--ball").value_or("binturong"));
+      ballPhysicsFromKey(arguments.value("--ball").value_or(DEFAULT_ENGINE));
   if (!ball)
   {
     throw UsageError("--ball must be aardvark or binturong");
   }
   choice.ball = *ball;
-  const auto outOfPlay =
-      outOfPlayFromKey(arguments.value("--out-of-play").value_or("binturong"));
+  const auto outOfPlay = outOfPlayFromKey(
+      arguments.value("--out-of-play").value_or(DEFAULT_ENGINE));
   if (!outOfPlay)
   {
     throw UsageError("--out-of-play must be aardvark or binturong");
   }
   choice.outOfPlay = *outOfPlay;
-  const auto possession =
-      possessionFromKey(arguments.value("--possession").value_or("binturong"));
+  const auto possession = possessionFromKey(
+      arguments.value("--possession").value_or(DEFAULT_ENGINE));
   if (!possession)
   {
     throw UsageError("--possession must be aardvark or binturong");
@@ -713,6 +719,13 @@ MatchesOptions matchesOptions(const Arguments& arguments)
   o.uniform = arguments.has("--uniform");
   o.knockout = arguments.has("--knockout");
   o.knobs = knobsOption(arguments);
+  // Only the Binturong bodies read the knobs; anywhere else they would be
+  // silently ignored.
+  if (!o.knobs.text.empty() && o.bodies[0] != BodyId::BINTURONG &&
+      o.bodies[1] != BodyId::BINTURONG)
+  {
+    throw UsageError("--knobs needs --bodies binturong");
+  }
   o.formations = formationPair(arguments);
   return o;
 }
@@ -1291,7 +1304,7 @@ int runSessionMode(int argc, char** argv)
 
 int main(int argc, char** argv)
 {
-  // Lab commands play the match sandbox's defaults (Binturong throughout).
+  // The commands below set the match sandbox's defaults where they need to.
   if (argc >= 2 && std::string_view(argv[1]) == "touch-sensitivity")
   {
     try

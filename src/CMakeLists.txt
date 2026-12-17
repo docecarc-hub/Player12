@@ -443,6 +443,7 @@ set(FM_UI_SOURCES
     gui/render/match_kit_colors.cpp
     gui/render/match_render_3d_tuning.h
     gui/render/match_render_math.h
+    gui/render/match_mocap.h
     gui/render/match_renderer_3d.h
     gui/render/match_renderer_3d.cpp
     gui/render/match_stadium_3d.h

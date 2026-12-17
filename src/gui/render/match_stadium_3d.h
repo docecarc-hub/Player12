@@ -95,6 +95,8 @@ inline constexpr std::byte CHEERS_HOME = std::byte{1} << 2U;
 inline constexpr std::byte CHEERS_AWAY = std::byte{1} << 3U;
 /** Holds a scarf in the team colours over the head when celebrating. */
 inline constexpr std::byte SCARF = std::byte{1} << 4U;
+/** Organised supporters, who chant and bounce together during play. */
+inline constexpr std::byte ULTRA = std::byte{1} << 5U;
 }  // namespace CrowdFlags
 
 /** One spectator: a small upright billboard on a tier. */

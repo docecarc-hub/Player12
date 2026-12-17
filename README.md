@@ -31,7 +31,7 @@ for release details and known limitations.
   and transfers, plan training and bring players through the academy.
 - **A career beyond the touchline.** Manage finances, board expectations,
   supporters and the dressing room. Move between clubs or lead a national team.
-- **Make yourself at home.** English and Italian, six themes, accessibility
+- **Make yourself at home.** English, Italian and Brazilian Portuguese, six themes, accessibility
   options, configurable controls, save slots and recoverable backups.
 
 | Match day | Squad building |

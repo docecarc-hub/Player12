@@ -17,6 +17,8 @@ logs
 docs/html/
 .DS_Store
 assets/imgui.ini
+# Licensed motion capture kept on this PC only (no redistribution).
+assets/local/
 build_before/
 out
 docs/implementation

@@ -279,15 +279,22 @@ struct MatchRender3DTuning final
     static constexpr float DOT_HEIGHT = 0.82F;
     static constexpr float JITTER = 0.12F;
     static constexpr float EMPTY_SEAT_RATIO = 0.08F;
-    static constexpr float HOME_SHARE = 0.34F;
+    /** Sections of the east stand (from the south) given to away fans. */
+    static constexpr int AWAY_SECTIONS = 2;
+    /** Organised supporters: bounce height share, bounce rate and how fast
+     * the two ends take turns (rad/s). */
+    static constexpr float CHANT_HOP = 0.22F;
+    static constexpr float CHANT_SPEED = 6.5F;
+    static constexpr float CHANT_TURN_SPEED = 0.35F;
+    static constexpr float HOME_SHARE = 0.7F;
     /** The home end (west) is packed with the club's own supporters. */
-    static constexpr float HOME_END_SHARE = 0.62F;
-    static constexpr float SCARF_SHARE = 0.25F;
-    static constexpr float HOME_END_SCARF_SHARE = 0.5F;
-    static constexpr float NEUTRAL_CHEER_SHARE = 0.6F;
+    static constexpr float HOME_END_SHARE = 0.88F;
+    static constexpr float SCARF_SHARE = 0.16F;
+    static constexpr float HOME_END_SCARF_SHARE = 0.36F;
+    static constexpr float NEUTRAL_CHEER_SHARE = 0.95F;
     static constexpr float FLAG_SHARE = 0.004F;
-    static constexpr float HOME_END_FLAG_SHARE = 0.013F;
-    static constexpr float AWAY_END_FLAG_SHARE = 0.007F;
+    static constexpr float HOME_END_FLAG_SHARE = 0.022F;
+    static constexpr float AWAY_END_FLAG_SHARE = 0.03F;
     /** Flag pole, cloth size (metres) and waving. */
     static constexpr float POLE_HEIGHT = 1.5F;
     static constexpr float FLAG_LENGTH = 1.25F;
@@ -314,12 +321,12 @@ struct MatchRender3DTuning final
     static constexpr float SHOULDER_SHARE = 0.78F;
     static constexpr float SHOULDER_DROP = 0.14F;
     static constexpr ImU32 POLE_COLOR = IM_COL32(58, 52, 44, 255);
-    static constexpr float AWAY_END_SHARE = 0.55F;
+    static constexpr float AWAY_END_SHARE = 0.9F;
     /** Low-frequency swing of the team share (fan blocks, quieter areas). */
-    static constexpr float SHARE_SWING = 0.3F;
+    static constexpr float SHARE_SWING = 0.16F;
     static constexpr float NOISE_SEATS = 9.0F;
     static constexpr float NOISE_ROWS = 5.0F;
-    static constexpr float LIGHT_SWING = 0.14F;
+    static constexpr float LIGHT_SWING = 0.09F;
     static constexpr float LIGHT_JITTER = 0.04F;
     static constexpr int CLUMP_SEATS = 4;
     static constexpr int CLUMP_ROWS = 2;
@@ -330,7 +337,7 @@ struct MatchRender3DTuning final
     /** Clump width below which the stand face alone shows the crowd. */
     static constexpr float MIN_CLUMP_PIXELS = 1.4F;
     /** Seat pitch at which a spectator shows its own colour fully. */
-    static constexpr float FULL_DETAIL_PIXELS = 14.0F;
+    static constexpr float FULL_DETAIL_PIXELS = 24.0F;
     /** Spectators wider than this get a separate head block. */
     static constexpr float HEAD_DETAIL_PIXELS = 5.0F;
     static constexpr float BODY_SHARE = 0.66F;
@@ -379,15 +386,15 @@ struct MatchRender3DTuning final
      * knee, calves swell below the knee and thin to the ankle, arms thin
      * from the shoulder to the wrist.
      */
-    static constexpr float THIGH_TOP = 0.088F;
-    static constexpr float THIGH_MIDDLE = 0.072F;
-    static constexpr float THIGH_BOTTOM = 0.056F;
-    static constexpr float CALF_TOP = 0.06F;
-    static constexpr float ANKLE_HALF_WIDTH = 0.038F;
+    static constexpr float THIGH_TOP = 0.098F;
+    static constexpr float THIGH_MIDDLE = 0.082F;
+    static constexpr float THIGH_BOTTOM = 0.062F;
+    static constexpr float CALF_TOP = 0.068F;
+    static constexpr float ANKLE_HALF_WIDTH = 0.043F;
     /** Shorts legs cover this share of the thigh and flare at the hem. */
     static constexpr float SHORTS_LEG_SHARE = 0.42F;
-    static constexpr float SHORTS_LEG_TOP = 0.1F;
-    static constexpr float SHORTS_LEG_HEM = 0.094F;
+    static constexpr float SHORTS_LEG_TOP = 0.11F;
+    static constexpr float SHORTS_LEG_HEM = 0.104F;
     /** The turned-down sock band ends this share of the way to the ankle. */
     static constexpr float SOCK_BAND_SHARE = 0.12F;
     static constexpr float BOOT_HALF_LENGTH = 0.13F;
@@ -404,33 +411,33 @@ struct MatchRender3DTuning final
     static constexpr float TORSO_LENGTH = 0.52F;
     static constexpr float WAIST_HALF_DEPTH = 0.1F;
     static constexpr float WAIST_HALF_WIDTH = 0.15F;
-    static constexpr float CHEST_HALF_DEPTH = 0.11F;
-    static constexpr float CHEST_HALF_WIDTH = 0.19F;
+    static constexpr float CHEST_HALF_DEPTH = 0.12F;
+    static constexpr float CHEST_HALF_WIDTH = 0.2F;
     /** Up close the torso widens through the ribs into the shoulders. */
     static constexpr float RIB_SHARE = 0.55F;
     static constexpr float RIB_HALF_WIDTH = 0.165F;
     static constexpr float COLLAR_HALF_SIZE = 0.075F;
     static constexpr float COLLAR_HALF_HEIGHT = 0.022F;
-    static constexpr float SHOULDER_SPREAD = 0.215F;
+    static constexpr float SHOULDER_SPREAD = 0.205F;
     static constexpr float SHOULDER_DROP = 0.05F;
     static constexpr float UPPER_ARM_LENGTH = 0.3F;
-    static constexpr float UPPER_ARM_TOP = 0.05F;
-    static constexpr float UPPER_ARM_MIDDLE = 0.043F;
-    static constexpr float ELBOW_HALF_WIDTH = 0.036F;
-    static constexpr float WRIST_HALF_WIDTH = 0.028F;
+    static constexpr float UPPER_ARM_TOP = 0.058F;
+    static constexpr float UPPER_ARM_MIDDLE = 0.049F;
+    static constexpr float ELBOW_HALF_WIDTH = 0.041F;
+    static constexpr float WRIST_HALF_WIDTH = 0.032F;
     /** Short sleeves end this share of the way to the elbow. */
     static constexpr float SLEEVE_SHARE = 0.55F;
     static constexpr float SLEEVE_HEM = 0.052F;
     static constexpr float FOREARM_LENGTH = 0.27F;
     static constexpr float NECK_LENGTH = 0.19F;
     static constexpr float NECK_HALF_WIDTH = 0.052F;
-    static constexpr float HEAD_RADIUS = 0.11F;
+    static constexpr float HEAD_RADIUS = 0.118F;
     static constexpr float ELBOW_BEND = 0.35F;
     /**
      * Rounded bodies up close: above this projected height the torso and
      * limbs become prisms (TORSO_SIDES, LIMB_SIDES) instead of boxes.
      */
-    static constexpr float ROUND_MIN_PIXELS = 80.0F;
+    static constexpr float ROUND_MIN_PIXELS = 36.0F;
     static constexpr int TORSO_SIDES = 8;
     static constexpr int LIMB_SIDES = 6;
     /** The sole under the boot, seen on raised feet up close. */
@@ -486,16 +493,16 @@ struct MatchRender3DTuning final
     static constexpr Shape JOG{.speed = 4.0F,
                                .thigh = 0.52F,
                                .knee = 0.95F,
-                               .arm = 0.55F,
-                               .elbow = 0.95F,
-                               .lean = 0.1F,
-                               .bob = 0.042F};
+                               .arm = 0.78F,
+                               .elbow = 1.25F,
+                               .lean = 0.15F,
+                               .bob = 0.052F};
     static constexpr Shape SPRINT{.speed = 7.5F,
                                   .thigh = 0.78F,
-                                  .knee = 1.45F,
-                                  .arm = 0.95F,
-                                  .elbow = 1.3F,
-                                  .lean = 0.26F,
+                                  .knee = 1.6F,
+                                  .arm = 1.25F,
+                                  .elbow = 1.5F,
+                                  .lean = 0.34F,
                                   .bob = 0.06F};
     /** Speed (m/s) is smoothed at this rate before choosing the blend. */
     static constexpr float SPEED_RATE = 5.0F;
@@ -508,8 +515,8 @@ struct MatchRender3DTuning final
   struct Pose final
   {
     /** Forward lean per m/s^2 of acceleration (negative when braking). */
-    static constexpr float ACCEL_LEAN = 0.05F;
-    static constexpr float MAX_ACCEL_LEAN = 0.22F;
+    static constexpr float ACCEL_LEAN = 0.065F;
+    static constexpr float MAX_ACCEL_LEAN = 0.3F;
     static constexpr float MAX_BRAKE_LEAN = 0.18F;
     /** Braking harder than this sits the hips down over the planted feet. */
     static constexpr float STOP_DECELERATION = 3.0F;
@@ -517,8 +524,8 @@ struct MatchRender3DTuning final
     /** Time constant of the acceleration estimate (1/s). */
     static constexpr float ACCEL_SMOOTHING = 8.0F;
     /** Sideways lean into turns per rad/s of turn rate and m/s of speed. */
-    static constexpr float TURN_LEAN = 0.035F;
-    static constexpr float MAX_TURN_LEAN = 0.3F;
+    static constexpr float TURN_LEAN = 0.048F;
+    static constexpr float MAX_TURN_LEAN = 0.36F;
     static constexpr float TURN_SMOOTHING = 8.0F;
     /** Turn rates above this (rad/s) are snaps, not running turns. */
     static constexpr float MAX_TURN_RATE = 9.0F;
@@ -537,7 +544,7 @@ struct MatchRender3DTuning final
   struct Kick final
   {
     static constexpr float CONTACT_HOLD_SECONDS = 0.05F;
-    static constexpr float FOLLOW_THROUGH_SECONDS = 0.26F;
+    static constexpr float FOLLOW_THROUGH_SECONDS = 0.34F;
     static constexpr float RECOVER_SECONDS = 0.26F;
     static constexpr float HEADER_SECONDS = 0.45F;
     static constexpr float HEADER_NOD_SECONDS = 0.14F;
@@ -554,7 +561,7 @@ struct MatchRender3DTuning final
     static constexpr float CONTACT_ABOVE = 0.05F;
     static constexpr float TORSO_LEAN = -0.16F;
     static constexpr float PASS_LEAN = 0.08F;
-    static constexpr float ARM_ABDUCTION = 0.8F;
+    static constexpr float ARM_ABDUCTION = 1.1F;
     static constexpr float HEADER_NOD = 0.45F;
   };
 
@@ -581,7 +588,7 @@ struct MatchRender3DTuning final
     static constexpr float FRONT_REACH = 0.32F;
     /** Swing foot clearance walking and at full stride. */
     static constexpr float WALK_LIFT = 0.07F;
-    static constexpr float SPRINT_LIFT = 0.32F;
+    static constexpr float SPRINT_LIFT = 0.42F;
     /** A planted foot this far off its gait spot is put down again. */
     static constexpr float MAX_DRIFT = 0.55F;
     /** Standing: a foot steps once the body is this far off it. */
@@ -592,7 +599,7 @@ struct MatchRender3DTuning final
     /** Direction of travel smoothing (1/s). */
     static constexpr float DIRECTION_RATE = 10.0F;
     /** Below this projected height a player is a few flat strokes. */
-    static constexpr float FAR_PIXELS = 30.0F;
+    static constexpr float FAR_PIXELS = 22.0F;
     /** Jumping for a high ball within this distance (m), up to MAX_JUMP. */
     static constexpr float JUMP_REACH = 1.6F;
     static constexpr float MAX_JUMP = 0.5F;
@@ -698,8 +705,8 @@ struct MatchRender3DTuning final
     static constexpr float RADIUS = 0.11F;
     static constexpr float BOOST_START_DEPTH = 30.0F;
     static constexpr float BOOST_FULL_DEPTH = 110.0F;
-    static constexpr float MAX_BOOST = 1.7F;
-    static constexpr float MIN_PIXELS = 2.2F;
+    static constexpr float MAX_BOOST = 2.0F;
+    static constexpr float MIN_PIXELS = 3.4F;
     static constexpr float SHADOW_RADIUS = 0.16F;
     static constexpr float SHADOW_GROWTH = 0.12F;
     static constexpr float SHADOW_FADE = 0.25F;
@@ -711,11 +718,11 @@ struct MatchRender3DTuning final
   struct Shadow final
   {
     static constexpr float CONTACT_RADIUS = 0.42F;
-    static constexpr float BLADE_HALF_WIDTH = 0.2F;
+    static constexpr float BLADE_HALF_WIDTH = 0.32F;
     static constexpr int SEGMENTS = 10;
-    static constexpr ImU32 CONTACT_COLOR = IM_COL32(0, 0, 0, 120);
+    static constexpr ImU32 CONTACT_COLOR = IM_COL32(0, 0, 0, 145);
     /** Darkness of one floodlight blade at an equal share of the light. */
-    static constexpr std::uint8_t BLADE_ALPHA = 36;
+    static constexpr std::uint8_t BLADE_ALPHA = 20;
     /**
      * Up close the four blades would read as a hard "X": they fade to
      * CLOSE_SHARE of their darkness between these projected player heights.
@@ -735,7 +742,7 @@ struct MatchRender3DTuning final
     static constexpr float MIN_BLADE = 0.8F;
     static constexpr float MAX_BLADE = 2.6F;
     /** Soft edge added around each blade (metres). */
-    static constexpr float PENUMBRA = 0.2F;
+    static constexpr float PENUMBRA = 0.3F;
     static constexpr float RING_RADIUS = 0.62F;
     static constexpr int RING_SEGMENTS = 20;
     static constexpr float RING_THICKNESS = 2.2F;
@@ -870,8 +877,8 @@ struct MatchRender3DTuning final
     static constexpr float TARGET_MAX_X = 93.0F;
     static constexpr float TARGET_MIN_Y = 14.0F;
     static constexpr float TARGET_MAX_Y = 54.0F;
-    /** About 29 degrees: TV framing with a little more context. */
-    static constexpr float FOV = 0.5F;
+    /** About 23 degrees: close TV framing, so the players read clearly. */
+    static constexpr float FOV = 0.4F;
   };
 
   struct Tactical final
