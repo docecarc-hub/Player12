@@ -441,6 +441,18 @@ void apply(const Appearance& options, float displayScale)
   style.SeparatorTextBorderSize = 1.0F;
   style.SeparatorTextPadding = ImVec2(0.0F, Space::XS);
 
+#ifdef FM_IOS
+  // Fingers are less exact than a mouse: taller rows and buttons, more room
+  // between them, bigger scrollbar and slider handles, and a little extra
+  // reach around every target.
+  style.FramePadding.y += 4.0F;
+  style.ItemSpacing.y += 2.0F;
+  style.CellPadding.y += 3.0F;
+  style.ScrollbarSize = 16.0F;
+  style.GrabMinSize = 20.0F;
+  style.TouchExtraPadding = ImVec2(4.0F, 4.0F);
+#endif
+
   // Thin lines are tessellated instead of sampled from the font atlas: the
   // SDL_Renderer backend samples the baked line texels inconsistently, which
   // left broken separators and table borders.

@@ -185,6 +185,9 @@ class ManagementScene : public GUIScene
 
   /** Back / Forward asked for by a side button or swipe, done next frame. */
   SwipeGesture::Step pending_history_step = SwipeGesture::Step::NONE;
+  /** Edge the current finger started on (touch screens), if any. */
+  SwipeGesture::Step edge_swipe = SwipeGesture::Step::NONE;
+  float edge_swipe_start_x = 0.0f;
 
   bool main_menu_confirm_requested = false;
   HolidayDialog holiday_dialog;

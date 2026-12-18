@@ -576,6 +576,18 @@ void barChart(const char* id, std::span<const BarDatum> bars, float width,
   const Theme::Palette& palette = Theme::palette();
   float maximum = 0.0f;
   for (const BarDatum& bar : bars) maximum = std::max(maximum, bar.value);
+  // A longer label than the given column widens it (up to 45% of the chart)
+  // instead of being cut short.
+  float longestLabel = 0.0f;
+  for (const BarDatum& bar : bars)
+    longestLabel = std::max(
+        longestLabel,
+        ImGui::CalcTextSize(bar.label.data(),
+                            bar.label.data() + bar.label.size())
+            .x);
+  labelWidth = std::max(
+      labelWidth,
+      std::min(longestLabel + scaled(Theme::Space::M), width * 0.45f));
   const float lineHeight = ImGui::GetTextLineHeight();
   const float valueWidth = scaled(70.0f);
   const float trackWidth =

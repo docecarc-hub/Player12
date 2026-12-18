@@ -428,6 +428,8 @@ set(FM_UI_SOURCES
     gui/input_actions.cpp
     gui/swipe_gesture.h
     gui/swipe_gesture.cpp
+    gui/touch_scroll.h
+    gui/touch_scroll.cpp
     gui/render_scale.h
     gui/player_ui.h
     gui/render/imatch_renderer.h
@@ -701,6 +703,9 @@ if(IOS)
       "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/assets"
     COMMAND ${CMAKE_COMMAND} -E rm -rf
       "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/assets/local"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${PROJECT_SOURCE_DIR}/packaging/ios/icons"
+      "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
     COMMAND ${CMAKE_COMMAND} -E copy
       "${PROJECT_SOURCE_DIR}/LICENSE"
       "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/LICENSE"

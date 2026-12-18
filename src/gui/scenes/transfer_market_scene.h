@@ -10,7 +10,9 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -366,6 +368,21 @@ class TransferMarketScene : public ManagementScene
   void renderDialogColumns(TermsRenderer&& terms,
                            SummaryRenderer&& summary) const
   {
+    // The terms scroll inside their own area, so the action buttons below
+    // stay on screen even when a small display cannot show them all.
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const float reserved = (ImGui::GetFrameHeightWithSpacing() * 4.0f) +
+                           (ImGui::GetStyle().WindowPadding.y * 2.0f);
+    const float maxBody =
+        std::max(120.0f * Theme::scale(),
+                 (viewport->Size.y *
+                  TransferMarketSceneTuning::Layout::DIALOG_VIEWPORT_SHARE) -
+                     reserved);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f),
+                                        ImVec2(FLT_MAX, maxBody));
+    ImGui::BeginChild("##dialog_body", ImVec2(0.0f, 0.0f),
+                      ImGuiChildFlags_AutoResizeY,
+                      ImGuiWindowFlags_NoSavedSettings);
     // Terms on the left, a summary card on the right; stacked when narrow.
     if (wideDialogs() && ImGui::BeginTable("##dialog_columns", 2,
                                            ImGuiTableFlags_SizingStretchProp))
@@ -382,11 +399,13 @@ class TransferMarketScene : public ManagementScene
       ImGui::TableNextColumn();
       summary();
       ImGui::EndTable();
+      ImGui::EndChild();
       return;
     }
     terms();
     ImGui::Dummy(ImVec2(0.0f, Theme::Space::S * Theme::scale()));
     summary();
+    ImGui::EndChild();
   }
   [[nodiscard]] bool wideDialogs() const;
   float dialogWidth() const;

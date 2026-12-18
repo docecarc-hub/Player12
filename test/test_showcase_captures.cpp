@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -117,9 +118,38 @@ namespace
 constexpr std::uint64_t WORLD_SEED = 20250702;
 constexpr LeagueID OWN_LEAGUE = 1;
 constexpr LeagueID FOREIGN_LEAGUE = 3;
-constexpr int WIDTH = 3200;
-constexpr int HEIGHT = 1800;
-constexpr float SCALE = 2.0f;
+/**
+ * Window size and interface scale. FM_SHOWCASE_SIZE="1298x600x0.65" renders
+ * the career screens as a phone shows them (the iOS layout is 1280 x 720
+ * scaled down to the screen), for checking touch layouts on the desktop.
+ */
+struct ShowcaseSize
+{
+  int width = 3200;
+  int height = 1800;
+  float scale = 2.0f;
+  bool phone = false;
+};
+ShowcaseSize readShowcaseSize()
+{
+  ShowcaseSize size;
+  if (const char* text = std::getenv("FM_SHOWCASE_SIZE"))
+  {
+    int w = 0;
+    int h = 0;
+    float s = 0.0f;
+    if (std::sscanf(text, "%dx%dx%f", &w, &h, &s) == 3 && w > 0 && h > 0 &&
+        s > 0.0f)
+    {
+      size = {w, h, s, true};
+    }
+  }
+  return size;
+}
+const ShowcaseSize SHOWCASE_SIZE = readShowcaseSize();
+const int WIDTH = SHOWCASE_SIZE.width;
+const int HEIGHT = SHOWCASE_SIZE.height;
+const float SCALE = SHOWCASE_SIZE.scale;
 
 int uniqueSlot(int offset)
 {
@@ -367,6 +397,7 @@ TEST(ShowcaseCaptures, ReadmeScreens)
     frames(view, 4);
     capture(view, folder, name);
   }
+  if (SHOWCASE_SIZE.phone) return;  // phone check: career screens only
 
   // The next match of the club, some way into the first half.
   controller.advanceToNextManagedFixture(30);

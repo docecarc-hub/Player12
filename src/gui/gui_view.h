@@ -18,6 +18,7 @@
 #include "controller/game_controller.h"
 #include "gui/nav_history.h"
 #include "gui/swipe_gesture.h"
+#include "gui/touch_scroll.h"
 #include "gui/view_models/editor_context.h"
 
 class GUIScene;
@@ -209,6 +210,9 @@ class GUIView
   bool initialize();
   void applyManagementTheme();
   float displayScale() const;
+#ifdef FM_IOS
+  void keepInsideSafeArea() const;
+#endif
   void handleEvents();
   void update(float deltaTime);
   void render();
@@ -245,6 +249,7 @@ class GUIView
   NavHistory nav_history;
   bool history_step = false;
   SwipeGesture swipe_gesture;
+  TouchScroll touch_scroll;
   /** Records the screen shown after a scene change. */
   void recordHistory();
 

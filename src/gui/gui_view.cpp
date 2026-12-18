@@ -367,6 +367,10 @@ void GUIView::render()
   ImGui_ImplSDLRenderer3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
+  touch_scroll.update(std::max(0.1F, displayScale()));
+#ifdef FM_IOS
+  keepInsideSafeArea();
+#endif
 
   // Render only the active scene
   // (topmost overlay or current scene)
@@ -692,6 +696,32 @@ float GUIView::displayScale() const
   }
   return density > 0.0F ? display / density : display;
 }
+
+#ifdef FM_IOS
+void GUIView::keepInsideSafeArea() const
+{
+  // The notch, the rounded corners and the home bar cover part of the screen:
+  // scenes lay out inside the work area, so shrink it to the safe area.
+  SDL_Rect safe{};
+  int width = 0;
+  int height = 0;
+  if (window == nullptr || !SDL_GetWindowSafeArea(window, &safe) ||
+      !SDL_GetWindowSize(window, &width, &height) || safe.w <= 0 ||
+      safe.h <= 0)
+  {
+    return;
+  }
+  ImGuiViewport* viewport = ImGui::GetMainViewport();
+  const auto left = static_cast<float>(safe.x);
+  const auto top = static_cast<float>(safe.y);
+  const auto right = static_cast<float>(std::max(0, width - (safe.x + safe.w)));
+  const auto bottom =
+      static_cast<float>(std::max(0, height - (safe.y + safe.h)));
+  viewport->WorkPos = ImVec2(viewport->Pos.x + left, viewport->Pos.y + top);
+  viewport->WorkSize =
+      ImVec2(viewport->Size.x - left - right, viewport->Size.y - top - bottom);
+}
+#endif
 
 void GUIView::applyManagementTheme()
 {

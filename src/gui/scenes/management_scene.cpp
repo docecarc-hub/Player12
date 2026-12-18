@@ -252,8 +252,19 @@ const NavHub* hubOf(NavSection section)
  * Label of an action's key ("F3"), cached until a binding changes so the
  * sidebar does not format strings every frame.
  */
+#ifdef FM_IOS
+/** A phone has no keyboard: shortcut hints would only be noise. */
+constexpr bool HAS_KEYBOARD = false;
+#else
+constexpr bool HAS_KEYBOARD = true;
+#endif
+
 const char* shortcutLabel(std::string_view actionId)
 {
+  if constexpr (!HAS_KEYBOARD)
+  {
+    return "";
+  }
   struct Cached
   {
     std::string_view id;
@@ -513,7 +524,7 @@ bool navItem(const char* label, const char* shortcut, bool selected,
   const float textX =
       iconX + iconSize * 0.5f + Theme::Space::S * Theme::scale();
   float labelRight = end.x - Theme::Space::S * Theme::scale();
-  if (shortcut != nullptr)
+  if (shortcut != nullptr && *shortcut != 0)
   {
     ImGui::PushFont(nullptr, Theme::textSize(Theme::Text::CAPTION));
     const ImVec2 hintSize = ImGui::CalcTextSize(shortcut);
@@ -1001,6 +1012,41 @@ void ManagementScene::handleEvent(const SDL_Event& event)
   if (const MainGameScene* hub = careerHub(guiView);
       hub != nullptr && hub->isContinuing())
     return;
+  // Touch screens have no Back key: a finger that starts at the left edge and
+  // moves inwards goes back, one from the right edge goes forward.
+  if (event.type == SDL_EVENT_FINGER_DOWN)
+  {
+    constexpr float EDGE_ZONE = 0.04f;
+    edge_swipe = SwipeGesture::Step::NONE;
+    if (event.tfinger.x < EDGE_ZONE)
+      edge_swipe = SwipeGesture::Step::BACK;
+    else if (event.tfinger.x > 1.0f - EDGE_ZONE)
+      edge_swipe = SwipeGesture::Step::FORWARD;
+    edge_swipe_start_x = event.tfinger.x;
+    return;
+  }
+  if (event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)
+  {
+    edge_swipe = SwipeGesture::Step::NONE;
+    return;
+  }
+  if (event.type == SDL_EVENT_FINGER_MOTION &&
+      edge_swipe != SwipeGesture::Step::NONE)
+  {
+    constexpr float EDGE_TRAVEL = 0.12f;
+    const float inwards = edge_swipe == SwipeGesture::Step::BACK
+                              ? event.tfinger.x - edge_swipe_start_x
+                              : edge_swipe_start_x - event.tfinger.x;
+    if (inwards >= EDGE_TRAVEL)
+    {
+      const bool possible = edge_swipe == SwipeGesture::Step::BACK
+                                ? Navigation::canGoBack(guiView)
+                                : Navigation::canGoForward(guiView);
+      if (possible) pending_history_step = edge_swipe;
+      edge_swipe = SwipeGesture::Step::NONE;
+    }
+    return;
+  }
   if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
   {
     if (event.button.button == SDL_BUTTON_X1)
@@ -1090,8 +1136,11 @@ void ManagementScene::render()
   }
   handleShortcuts();
 
-  const bool collapsed = ImGui::GetMainViewport()->WorkSize.x <
-                         SIDEBAR_COLLAPSE_BELOW * Theme::scale();
+  // A phone keeps the icon rail: the screen is small, and the hub tabs on
+  // top lead to the other screens.
+  const bool collapsed = !HAS_KEYBOARD ||
+                         ImGui::GetMainViewport()->WorkSize.x <
+                             SIDEBAR_COLLAPSE_BELOW * Theme::scale();
   renderSidebar(collapsed);
   ImGui::SameLine(0.0f, 0.0f);
   ImGui::BeginGroup();
@@ -1567,10 +1616,17 @@ void ManagementScene::renderTopBar(float height)
 
   // Search launcher styled as an input field with a drawn magnifier.
   {
+    std::string launcherText = LOC("PALETTE_LAUNCHER");
+    if (!HAS_KEYBOARD)
+    {
+      // "Search…   Ctrl+K": the key hint is the part after the spaces.
+      if (const auto keyGap = launcherText.rfind("   ");
+          keyGap != std::string::npos)
+        launcherText.erase(keyGap);
+    }
     const std::string searchLabel =
-        fullSearch
-            ? std::format("      {}###shell_search", LOC("PALETTE_LAUNCHER"))
-            : std::string("###shell_search");
+        fullSearch ? std::format("      {}###shell_search", launcherText)
+                   : std::string("###shell_search");
     ImGui::PushStyleColor(ImGuiCol_Button, palette.surface);
     ImGui::PushStyleColor(ImGuiCol_Text, palette.faint);
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
@@ -1579,7 +1635,7 @@ void ManagementScene::renderTopBar(float height)
     if (ImGui::Button(searchLabel.c_str(), ImVec2(searchWidth, 0.0f)))
       openPalette();
     if (!fullSearch && ImGui::IsItemHovered())
-      ImGui::SetTooltip("%s", LOC("PALETTE_LAUNCHER"));
+      ImGui::SetTooltip("%s", launcherText.c_str());
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor(2);
     const float iconSize = 14.0f * Theme::scale();
@@ -1855,7 +1911,8 @@ void ManagementScene::buildPaletteIndex()
     // A hub's first screen shows its shortcut, the others their hub.
     const NavHub* hub = hubOf(entry.section);
     std::string detail = LOC("PALETTE_KIND_SCREEN");
-    if (hub != nullptr && firstOpenSection(*hub, unemployed) == entry.section)
+    if (HAS_KEYBOARD && hub != nullptr &&
+        firstOpenSection(*hub, unemployed) == entry.section)
       detail += std::format("  ·  {}", shortcutLabel(hub->action));
     else if (hub != nullptr)
       detail += std::format("  ·  {}", LOC(hub->label_key));
@@ -1879,8 +1936,10 @@ void ManagementScene::buildPaletteIndex()
                       0,
                       LOC("PALETTE_HELP"),
                       {},
-                      std::format("{}  ·  {}", LOC("PALETTE_KIND_HELP"),
-                                  shortcutLabel(Input::Ids::CAREER_HELP))};
+                      HAS_KEYBOARD
+                          ? std::format("{}  ·  {}", LOC("PALETTE_KIND_HELP"),
+                                        shortcutLabel(Input::Ids::CAREER_HELP))
+                          : std::string(LOC("PALETTE_KIND_HELP"))};
     help.label_lower = PlayerView::toLower(help.label);
     palette_entries.push_back(std::move(help));
     const auto terms = Glossary::terms();
