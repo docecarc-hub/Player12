@@ -52,6 +52,7 @@
 #include "gui/scenes/management_scene.h"
 #include "gui/scenes/match_scene.h"
 #include "gui/scenes/roster_scene.h"
+#include "gui/scenes/splash_scene.h"
 #include "gui/scenes/transfer_market_scene.h"
 #include "gui/scenes/world_editor_scene.h"
 #include "gui/scenes/world_editor_state.h"
@@ -539,6 +540,34 @@ EditorState& openWorldEditor(GUIView& view, World::Document document)
   return WorldEditorTestAccess::state(view);
 }
 }  // namespace
+
+/** The opening screen at several moments of its animation. */
+TEST(ShowcaseCaptures, SplashFrames)
+{
+  const char* folderSetting = std::getenv("FM_SHOWCASE_DIR");
+  if (folderSetting == nullptr || *folderSetting == '\0')
+    GTEST_SKIP() << "set FM_SHOWCASE_DIR to write the splash frames";
+  const std::filesystem::path folder(folderSetting);
+  std::filesystem::create_directories(folder);
+
+  SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+  Logger::init();
+  ASSERT_TRUE(LanguageManager::instance().loadLanguage(Language::EN));
+  SettingsManager::instance()->get().ui_scale = SCALE;
+  GameController controller;
+  GUIView view(controller);
+  ASSERT_TRUE(Bridge::initialize(view));
+  view.refreshTheme();
+  resize(view, WIDTH, HEIGHT);
+  view.changeScene(std::make_unique<SplashScene>(&view));
+  int shown = 0;
+  for (const int upTo : {30, 60, 100, 160, 215})
+  {
+    frames(view, upTo - shown);
+    shown = upTo;
+    capture(view, folder, std::format("splash_{:03d}", upTo).c_str());
+  }
+}
 
 TEST(ShowcaseCaptures, WorldScreens)
 {

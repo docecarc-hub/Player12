@@ -282,6 +282,7 @@
   "MENU_SAVE_SLOT_LAST_SAVED": "Last saved: %s",
   "MENU_LOADING_INITIALIZING": "Initializing new game",
   "MENU_LOADING_LOAD": "Loading saved game",
+  "SPLASH_LOADING": "Loading",
   "TRANSFER_TITLE": "Transfer Market",
   "TRANSFER_FILTER_AGE": "Max Age",
   "TRANSFER_COL_NAME": "Name",

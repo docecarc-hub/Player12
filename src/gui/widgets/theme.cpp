@@ -445,8 +445,8 @@ void apply(const Appearance& options, float displayScale)
   // Fingers are less exact than a mouse: taller rows and buttons, more room
   // between them, bigger scrollbar and slider handles, and a little extra
   // reach around every target.
-  style.FramePadding.y += 4.0F;
-  style.ItemSpacing.y += 2.0F;
+  style.FramePadding.y += 2.0F;
+  style.ItemSpacing.y += 3.0F;
   style.CellPadding.y += 3.0F;
   style.ScrollbarSize = 16.0F;
   style.GrabMinSize = 20.0F;

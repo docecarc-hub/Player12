@@ -465,6 +465,8 @@ set(FM_UI_SOURCES
     gui/scenes/main_game_scene.cpp
     gui/scenes/main_menu_scene.h
     gui/scenes/main_menu_scene.cpp
+    gui/scenes/splash_scene.h
+    gui/scenes/splash_scene.cpp
     gui/scenes/world_choice_dialog.h
     gui/scenes/world_choice_dialog.cpp
     gui/scenes/roster_scene.h

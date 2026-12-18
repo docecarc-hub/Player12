@@ -281,6 +281,7 @@
   "MENU_SAVE_SLOT_LAST_SAVED": "Salvo em: %s",
   "MENU_LOADING_INITIALIZING": "Preparando novo jogo",
   "MENU_LOADING_LOAD": "Carregando jogo salvo",
+  "SPLASH_LOADING": "Carregando",
   "TRANSFER_TITLE": "Mercado de transferências",
   "TRANSFER_FILTER_AGE": "Idade máx.",
   "TRANSFER_COL_NAME": "Nome",

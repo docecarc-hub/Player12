@@ -389,9 +389,13 @@ void MainMenuScene::render()
   ImGui::PopStyleVar(2);
   renderBackdrop();
 
+  // A short window (a phone held sideways) cannot hold the full menu:
+  // tighter title, buttons and margins keep every entry on screen.
+  const bool shortWindow = viewport->WorkSize.y < 640.0f * scale;
   const ImVec2 origin(viewport->WorkPos.x +
                           std::max(48.0f * scale, viewport->WorkSize.x * 0.09f),
-                      viewport->WorkPos.y + viewport->WorkSize.y * 0.2f);
+                      viewport->WorkPos.y +
+                          viewport->WorkSize.y * (shortWindow ? 0.07f : 0.2f));
   if (loading_slot > 0)
   {
     {
@@ -412,7 +416,8 @@ void MainMenuScene::render()
   ImGui::SetCursorScreenPos(origin);
   ImGui::BeginGroup();
   {
-    ImGui::PushFont(nullptr, Theme::textSize(Theme::Text::DISPLAY) * 1.7f);
+    ImGui::PushFont(nullptr, Theme::textSize(Theme::Text::DISPLAY) *
+                                 (shortWindow ? 1.15f : 1.7f));
     ImGui::TextUnformatted(LOC("MENU_TITLE"));
     ImGui::PopFont();
   }
@@ -420,9 +425,9 @@ void MainMenuScene::render()
     Theme::ScopedText body(Theme::Text::TITLE);
     ImGui::TextColored(palette.muted, "%s", LOC("MENU_TAGLINE"));
   }
-  ImGui::Dummy(ImVec2(0.0f, Theme::Space::XL * scale));
+  ImGui::Dummy(ImVec2(0.0f, (shortWindow ? Theme::Space::M : Theme::Space::XL) * scale));
 
-  const ImVec2 buttonSize(340.0f * scale, 50.0f * scale);
+  const ImVec2 buttonSize(340.0f * scale, (shortWindow ? 40.0f : 50.0f) * scale);
   ImGui::PushFont(nullptr, Theme::textSize(Theme::Text::TITLE));
   if (latest_career_slot > 0)
   {

@@ -282,6 +282,7 @@
   "MENU_SAVE_SLOT_LAST_SAVED": "Ultimo salvataggio: %s",
   "MENU_LOADING_INITIALIZING": "Inizializzazione nuova partita",
   "MENU_LOADING_LOAD": "Caricamento partita salvata",
+  "SPLASH_LOADING": "Caricamento",
   "TRANSFER_TITLE": "Calciomercato",
   "TRANSFER_FILTER_AGE": "Età max",
   "TRANSFER_COL_NAME": "Nome",

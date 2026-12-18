@@ -280,6 +280,7 @@
   "MENU_SAVE_SLOT_LAST_SAVED": "Son kayıt: %s",
   "MENU_LOADING_INITIALIZING": "Yeni oyun hazırlanıyor",
   "MENU_LOADING_LOAD": "Kayıtlı oyun yükleniyor",
+  "SPLASH_LOADING": "Yükleniyor",
   "TRANSFER_TITLE": "Transfer Piyasası",
   "TRANSFER_FILTER_AGE": "Maks. Yaş",
   "TRANSFER_COL_NAME": "İsim",

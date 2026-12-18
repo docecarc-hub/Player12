@@ -31,6 +31,7 @@
 #include "gui/scenes/main_menu_scene.h"
 #include "gui/scenes/match_scene.h"
 #include "gui/scenes/runtime_editor_dialog.h"
+#include "gui/scenes/splash_scene.h"
 #include "gui/scenes/team_selection_scene.h"
 #include "gui/widgets/theme.h"
 #include "imgui.h"
@@ -183,6 +184,11 @@ void GUIView::run(const SceneFactory& firstScene)
   if (firstScene)
   {
     changeScene(firstScene(this));
+  }
+  else
+  {
+    // The game itself opens with its title screen, then the main menu.
+    changeScene(std::make_unique<SplashScene>(this));
   }
 
   running = true;

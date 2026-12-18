@@ -345,7 +345,21 @@ void InboxScene::renderContent()
     renderDecisions();
     return;
   }
-  ImGui::SameLine();
+  // The toolbar goes onto a second line when a narrow screen cannot hold it.
+  const auto sameLineIfFits = [](float width)
+  {
+    if (ImGui::GetContentRegionAvail().x >=
+        ImGui::GetStyle().ItemSpacing.x + width)
+      ImGui::SameLine();
+  };
+  const auto checkboxWidth = [](const char* label)
+  {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    return ImGui::GetFrameHeight() + style.ItemInnerSpacing.x +
+           ImGui::CalcTextSize(label).x;
+  };
+  sameLineIfFits(ImGui::CalcTextSize(LOC("INBOX_MARK_ALL_READ")).x +
+                 (ImGui::GetStyle().FramePadding.x * 6.0f));
   ImGui::BeginDisabled(controller.getUnreadInboxCount() == 0);
   if (UI::secondaryButton(LOC("INBOX_MARK_ALL_READ")))
   {
@@ -353,12 +367,12 @@ void InboxScene::renderContent()
     rebuildThreads();
   }
   ImGui::EndDisabled();
-  ImGui::SameLine();
+  sameLineIfFits(checkboxWidth(LOC("INBOX_UNREAD_ONLY")));
   if (ImGui::Checkbox(LOC("INBOX_UNREAD_ONLY"), &unread_only)) storeView();
-  ImGui::SameLine();
-  if (const std::string archivedLabel =
-          fmt::sprintf(LOC("INBOX_SHOW_ARCHIVED"), archived_count);
-      ImGui::Checkbox(archivedLabel.c_str(), &show_archived))
+  const std::string archivedLabel =
+      fmt::sprintf(LOC("INBOX_SHOW_ARCHIVED"), archived_count);
+  sameLineIfFits(checkboxWidth(archivedLabel.c_str()));
+  if (ImGui::Checkbox(archivedLabel.c_str(), &show_archived))
   {
     selected_message = SIZE_MAX;
     refresh();
