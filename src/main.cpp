@@ -6,7 +6,7 @@
 //  See the LICENSE file in the project root.
 // -----------------------------------------------------------------------------
 
-#ifdef FM_IOS
+#if defined(FM_IOS) && !defined(FM_PHONE_PREVIEW)
 // iOS starts the app through SDL, which then calls main().
 #include <SDL3/SDL_main.h>
 #endif

@@ -75,11 +75,20 @@ constexpr float SIDEBAR_WIDTH = 228.0f;
 constexpr float SIDEBAR_COLLAPSED_WIDTH = 60.0f;
 constexpr float SIDEBAR_COLLAPSE_BELOW = 1150.0f;
 constexpr float ICON_SIZE = 16.0f;
+#ifdef FM_IOS
+/** Shorter on a phone: height is the scarce thing there. */
+constexpr float TOP_BAR_HEIGHT = 48.0f;
+#else
 constexpr float TOP_BAR_HEIGHT = 60.0f;
+#endif
 constexpr float NAV_ITEM_HEIGHT = 40.0f;
 /** Items shrink down to this height before the navigation has to scroll. */
 constexpr float NAV_ITEM_MIN_HEIGHT = 22.0f;
+#ifdef FM_IOS
+constexpr float HUB_TAB_HEIGHT = 30.0f;
+#else
 constexpr float HUB_TAB_HEIGHT = 36.0f;
+#endif
 /** Height of a hub's screen entry relative to a hub entry. */
 constexpr float SUB_ITEM_RATIO = 0.82f;
 /** Seconds a collapsed sidebar's flyout stays open after the mouse left. */

@@ -333,7 +333,9 @@ void InboxScene::renderContent()
   const std::string subtitle =
       fmt::sprintf(LOC("INBOX_SUBTITLE"), controller.getUnreadInboxCount(),
                    controller.getInbox().size());
+#ifndef FM_IOS
   UI::pageHeader(LOC("INBOX_TITLE"), subtitle.c_str());
+#endif
   const std::string decisionsLabel =
       fmt::sprintf(LOC("INBOX_TAB_DECISIONS"), decisions.size());
   if (const std::array<const char*, 2> tabs = {decisionsLabel.c_str(),
@@ -345,6 +347,23 @@ void InboxScene::renderContent()
     renderDecisions();
     return;
   }
+#ifdef FM_IOS
+  // Phone: one pane at a time. The list fills the screen; opening a message
+  // shows it alone, with a button to go back.
+  if (selected_message < controller.getInbox().size())
+  {
+    if (UI::secondaryButton(LOC("NAV_BACK")))
+    {
+      selected_message = SIZE_MAX;
+      selected_thread = -1;
+    }
+    else
+    {
+      renderReader(ImGui::GetContentRegionAvail().y);
+      return;
+    }
+  }
+#endif
   // The toolbar goes onto a second line when a narrow screen cannot hold it.
   const auto sameLineIfFits = [](float width)
   {
@@ -383,6 +402,42 @@ void InboxScene::renderContent()
         fmt::sprintf(LOC("INBOX_ARCHIVE_HELP"), Inbox::ARCHIVE_DAYS).c_str());
   renderEntityFilter();
 
+#ifdef FM_IOS
+  {
+    const char* current = followed_only ? LOC("INBOX_FILTER_FOLLOWED")
+                          : category_filter < 0
+                              ? LOC("INBOX_ALL")
+                              : LOC(inboxCategoryKey(
+                                    static_cast<InboxCategory>(category_filter)));
+    ImGui::SetNextItemWidth(ImGui::CalcTextSize(LOC("INBOX_ALL")).x +
+                            ImGui::GetFrameHeight() * 2.0f);
+    if (ImGui::BeginCombo("##inbox_category", current))
+    {
+      const auto item = [&](int category, const char* label, bool selected)
+      {
+        if (ImGui::Selectable(label, selected))
+        {
+          followed_only = category == -2;
+          category_filter = category == -2 ? -1 : category;
+          storeView();
+        }
+      };
+      item(-1, LOC("INBOX_ALL"), !followed_only && category_filter < 0);
+      for (size_t index = 0; index < CATEGORY_COUNT; ++index)
+      {
+        if (total_by_category[index] == 0) continue;
+        item(static_cast<int>(index),
+             LOC(inboxCategoryKey(static_cast<InboxCategory>(index))),
+             !followed_only && category_filter == static_cast<int>(index));
+      }
+      if (!followed.empty() || followed_only)
+        item(-2, LOC("INBOX_FILTER_FOLLOWED"), followed_only);
+      ImGui::EndCombo();
+    }
+  }
+  renderThreads(0.0f, ImGui::GetContentRegionAvail().y);
+  return;
+#endif
   const float height = ImGui::GetContentRegionAvail().y;
   const float available = ImGui::GetContentRegionAvail().x;
   const float gap = ImGui::GetStyle().ItemSpacing.x;

@@ -20,7 +20,12 @@
 namespace
 {
 constexpr float BASE_FONT_SIZE = 16.0F;
+#ifdef FM_IOS
+/** A phone shows the layout smaller than a desktop window can. */
+constexpr float MIN_UI_SCALE = 0.5F;
+#else
 constexpr float MIN_UI_SCALE = 0.75F;
+#endif
 constexpr float MAX_UI_SCALE = 2.0F;
 
 struct PresetColors
@@ -406,9 +411,15 @@ const Appearance& appearance() { return activeAppearance; }
 void apply(const Appearance& options, float displayScale)
 {
   activeAppearance = options;
+#ifdef FM_IOS
+  // The automatic scale fits the layout to the screen, small phones included.
+  const float automaticScale = displayScale;
+#else
+  const float automaticScale = std::max(1.0F, displayScale);
+#endif
   activeScale = std::clamp(
-      options.ui_scale > 0.0F ? options.ui_scale : std::max(1.0F, displayScale),
-      MIN_UI_SCALE, MAX_UI_SCALE);
+      options.ui_scale > 0.0F ? options.ui_scale : automaticScale, MIN_UI_SCALE,
+      MAX_UI_SCALE);
 
   ImGuiStyle& style = ImGui::GetStyle();
   style = ImGuiStyle();

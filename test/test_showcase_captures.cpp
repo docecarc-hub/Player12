@@ -561,7 +561,7 @@ TEST(ShowcaseCaptures, SplashFrames)
   resize(view, WIDTH, HEIGHT);
   view.changeScene(std::make_unique<SplashScene>(&view));
   int shown = 0;
-  for (const int upTo : {30, 60, 100, 160, 215})
+  for (const int upTo : {45, 100, 150, 200, 250})
   {
     frames(view, upTo - shown);
     shown = upTo;

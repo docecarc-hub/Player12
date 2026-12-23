@@ -104,6 +104,12 @@ void textFitted(std::string_view text, float maxWidth, const ImVec4& color)
 
 void pageHeader(const char* title, const char* subtitle)
 {
+#ifdef FM_IOS
+  // Height is short on a phone, and the screen is already named by its tab
+  // or the sidebar highlight: the heading and description are left out.
+  (void)title;
+  (void)subtitle;
+#else
   {
     Theme::ScopedText heading(Theme::Text::HEADING);
     ImGui::TextUnformatted(title);
@@ -116,6 +122,7 @@ void pageHeader(const char* title, const char* subtitle)
     ImGui::PopStyleColor();
   }
   ImGui::Dummy(ImVec2(0.0f, scaled(Theme::Space::XS)));
+#endif
 }
 
 void sectionLabel(const char* text)

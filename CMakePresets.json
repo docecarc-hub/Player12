@@ -27,6 +27,12 @@
       }
     },
     {
+      "name": "phone-preview",
+      "displayName": "Desktop build that behaves like the iPhone app",
+      "inherits": "release",
+      "cacheVariables": { "FM_PHONE_PREVIEW": "ON" }
+    },
+    {
       "name": "release-tests",
       "displayName": "Portable Release with tests",
       "inherits": "release",
@@ -74,6 +80,7 @@
   ],
   "buildPresets": [
     { "name": "release", "configurePreset": "release" },
+    { "name": "phone-preview", "configurePreset": "phone-preview" },
     { "name": "release-tests", "configurePreset": "release-tests" },
     { "name": "debug-sanitized", "configurePreset": "debug-sanitized" },
     { "name": "profile", "configurePreset": "profile" },

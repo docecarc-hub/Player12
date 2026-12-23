@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
@@ -36,6 +37,26 @@
 #include "gui/widgets/theme.h"
 #include "imgui.h"
 #include "settings_manager.h"
+
+#ifdef FM_IOS
+/**
+ * Scale that fits the layout to any phone or tablet held sideways. The
+ * screens are laid out for about 1100 x 520 units, so a small phone shrinks
+ * them (down to 0.6) and a tablet magnifies them (up to 1.6).
+ */
+static float phoneLayoutScale(float widthPoints, float heightPoints)
+{
+  constexpr float DESIGN_WIDTH = 1100.0F;
+  constexpr float DESIGN_HEIGHT = 520.0F;
+  return std::clamp(
+      std::min(widthPoints / DESIGN_WIDTH, heightPoints / DESIGN_HEIGHT), 0.6F,
+      1.6F);
+}
+#endif
+#ifdef FM_PHONE_PREVIEW
+/** The preview window shows the phone screen this many times larger. */
+static constexpr float PHONE_PREVIEW_ZOOM = 1.5F;
+#endif
 
 GUIView::GUIView(GameController& controller_ref)
     : controller(controller_ref), running(false), currentScene(nullptr)
@@ -102,12 +123,36 @@ bool GUIView::initialize()
   // text stays sharp on HiDPI and fractionally scaled displays.
   SDL_WindowFlags windowFlags =
       SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-#ifdef FM_IOS
+#if defined(FM_IOS) && !defined(FM_PHONE_PREVIEW)
   // The whole screen, held sideways.
   windowFlags |= SDL_WINDOW_FULLSCREEN;
   SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
+#ifdef FM_PHONE_PREVIEW
+  // An iPhone held sideways is about 844 x 390 points; shown 1.5 times larger
+  // so it can be read on a desktop monitor.
+  // FM_PHONE_SIZE="932x430" picks another phone (width x height in points);
+  // dragging the window's edges tries any other screen shape.
+  int previewWidth = 844;
+  int previewHeight = 390;
+  if (const char* size = std::getenv("FM_PHONE_SIZE"); size != nullptr)
+  {
+    int wanted[2] = {0, 0};
+    if (std::sscanf(size, "%dx%d", &wanted[0], &wanted[1]) == 2 &&
+        wanted[0] > 200 && wanted[1] > 150)
+    {
+      previewWidth = wanted[0];
+      previewHeight = wanted[1];
+    }
+  }
+  window = SDL_CreateWindow(
+      "Player12 (phone preview)",
+      static_cast<int>(static_cast<float>(previewWidth) * PHONE_PREVIEW_ZOOM),
+      static_cast<int>(static_cast<float>(previewHeight) * PHONE_PREVIEW_ZOOM),
+      windowFlags);
+#else
   window = SDL_CreateWindow("Player12", 1280, 720, windowFlags);
+#endif
   if (window == nullptr)
   {
     std::cerr << "Failed to create window: " << SDL_GetError() << '\n';
@@ -373,7 +418,12 @@ void GUIView::render()
   ImGui_ImplSDLRenderer3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
-  touch_scroll.update(std::max(0.1F, displayScale()));
+#ifdef FM_PHONE_PREVIEW
+  constexpr bool MOUSE_IS_TOUCH = true;  // drag with the mouse to scroll
+#else
+  constexpr bool MOUSE_IS_TOUCH = false;
+#endif
+  touch_scroll.update(std::max(0.1F, displayScale()), MOUSE_IS_TOUCH);
 #ifdef FM_IOS
   keepInsideSafeArea();
 #endif
@@ -684,9 +734,16 @@ float GUIView::displayScale() const
   int height = 0;
   if (SDL_GetWindowSize(window, &width, &height) && width > 0 && height > 0)
   {
-    return std::clamp(std::min(static_cast<float>(width) / 1280.0F,
-                               static_cast<float>(height) / 720.0F),
-                      0.65F, 1.0F);
+#ifdef FM_PHONE_PREVIEW
+    // The preview window shows a phone screen PHONE_PREVIEW_ZOOM times
+    // larger: lay out for the phone's size, then magnify.
+    return phoneLayoutScale(static_cast<float>(width) / PHONE_PREVIEW_ZOOM,
+                            static_cast<float>(height) / PHONE_PREVIEW_ZOOM) *
+           PHONE_PREVIEW_ZOOM;
+#else
+    return phoneLayoutScale(static_cast<float>(width),
+                            static_cast<float>(height));
+#endif
   }
 #endif
   // Display scale = pixel density x content scale. Window coordinates (and
@@ -706,26 +763,63 @@ float GUIView::displayScale() const
 #ifdef FM_IOS
 void GUIView::keepInsideSafeArea() const
 {
-  // The notch, the rounded corners and the home bar cover part of the screen:
-  // scenes lay out inside the work area, so shrink it to the safe area.
+  // The notch, the rounded corners and the home bar cover part of the screen.
+  // Scenes lay out inside the work area, so it shrinks to (most of) the safe
+  // area; the strips left over are painted with the screen's own colours so
+  // the picture still reaches every edge.
   SDL_Rect safe{};
   int width = 0;
   int height = 0;
-  if (window == nullptr || !SDL_GetWindowSafeArea(window, &safe) ||
-      !SDL_GetWindowSize(window, &width, &height) || safe.w <= 0 ||
-      safe.h <= 0)
+  if (window == nullptr || !SDL_GetWindowSize(window, &width, &height))
   {
     return;
   }
+#ifdef FM_PHONE_PREVIEW
+  // A desktop window has no notch: imitate an iPhone's margins.
+  const float zoom = PHONE_PREVIEW_ZOOM;
+  safe = {static_cast<int>(47.0F * zoom), 0,
+          width - static_cast<int>(94.0F * zoom),
+          height - static_cast<int>(21.0F * zoom)};
+#else
+  if (!SDL_GetWindowSafeArea(window, &safe))
+  {
+    return;
+  }
+#endif
+  if (safe.w <= 0 || safe.h <= 0)
+  {
+    return;
+  }
+  // Only part of each inset is kept: the corners and the home bar need far
+  // less room than the system reserves, and the notch is narrower than its
+  // margin.
+  constexpr float SIDE_KEEP = 0.7F;
+  constexpr float BOTTOM_KEEP = 0.4F;
   ImGuiViewport* viewport = ImGui::GetMainViewport();
-  const auto left = static_cast<float>(safe.x);
+  const auto left = static_cast<float>(safe.x) * SIDE_KEEP;
   const auto top = static_cast<float>(safe.y);
-  const auto right = static_cast<float>(std::max(0, width - (safe.x + safe.w)));
+  const auto right =
+      static_cast<float>(std::max(0, width - (safe.x + safe.w))) * SIDE_KEEP;
   const auto bottom =
-      static_cast<float>(std::max(0, height - (safe.y + safe.h)));
+      static_cast<float>(std::max(0, height - (safe.y + safe.h))) *
+      BOTTOM_KEEP;
   viewport->WorkPos = ImVec2(viewport->Pos.x + left, viewport->Pos.y + top);
   viewport->WorkSize =
       ImVec2(viewport->Size.x - left - right, viewport->Size.y - top - bottom);
+
+  const Theme::Palette& palette = Theme::palette();
+  ImDrawList* background = ImGui::GetBackgroundDrawList();
+  const ImVec2 end(viewport->Pos.x + viewport->Size.x,
+                   viewport->Pos.y + viewport->Size.y);
+  background->AddRectFilled(viewport->Pos, end,
+                            ImGui::ColorConvertFloat4ToU32(palette.background));
+  const GUIScene* scene = getActiveScene();
+  if (scene != nullptr && scene->hasLeftSidebar())
+  {
+    background->AddRectFilled(
+        viewport->Pos, ImVec2(viewport->WorkPos.x, end.y),
+        ImGui::ColorConvertFloat4ToU32(palette.sidebar));
+  }
 }
 #endif
 

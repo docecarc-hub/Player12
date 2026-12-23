@@ -97,6 +97,7 @@ class ManagementScene : public GUIScene
   void render() final;
   void onEnter() override;
   void onResume() override;
+  [[nodiscard]] bool hasLeftSidebar() const override { return true; }
   /** Mouse side buttons and the sideways touchpad swipe (Back / Forward). */
   void handleEvent(const SDL_Event& event) override;
   /** The screen's sidebar section; detail screens override it. */

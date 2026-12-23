@@ -85,6 +85,10 @@ class GUIScene
    * saved from outside the scene (iOS saves when the app is put away). */
   virtual bool canSaveNow() const { return true; }
 
+  /** True when the screen has a sidebar against the left edge, so a phone's
+   * unused margin there takes the sidebar's colour. */
+  [[nodiscard]] virtual bool hasLeftSidebar() const { return false; }
+
   // Core scene interface - must be implemented by derived classes
 
   /**

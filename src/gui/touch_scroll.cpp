@@ -78,10 +78,11 @@ void TouchScroll::startDrag(const ImVec2& total)
   ImGui::ClearActiveID();
 }
 
-void TouchScroll::update(float uiScale)
+void TouchScroll::update(float uiScale, bool mouseIsTouch)
 {
   const ImGuiIO& io = ImGui::GetIO();
-  const bool touch = io.MouseSource == ImGuiMouseSource_TouchScreen;
+  const bool touch =
+      mouseIsTouch || io.MouseSource == ImGuiMouseSource_TouchScreen;
 
   if (touch && io.MouseClicked[0])
   {

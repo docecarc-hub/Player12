@@ -117,6 +117,13 @@ if(IOS)
   add_link_options(-fexperimental-library)
 endif()
 
+# A desktop build that behaves like the iPhone one, in a phone-sized window,
+# to watch phone layouts without a phone (the "phone-preview" preset).
+option(FM_PHONE_PREVIEW "Desktop build that behaves like the iPhone app" OFF)
+if(FM_PHONE_PREVIEW AND NOT IOS)
+  add_compile_definitions(FM_IOS FM_PHONE_PREVIEW)
+endif()
+
 # -----------------------------
 # Dependencies (FetchContent & find_package)
 # -----------------------------

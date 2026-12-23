@@ -24,7 +24,8 @@ class TouchScroll
 {
  public:
   /** @param uiScale Current UI scale, to keep the slop in finger terms. */
-  void update(float uiScale);
+  /** @param mouseIsTouch Treat the mouse as a finger (phone preview). */
+  void update(float uiScale, bool mouseIsTouch = false);
 
  private:
   void startDrag(const ImVec2& total);
