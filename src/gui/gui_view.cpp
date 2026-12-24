@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cfloat>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -342,6 +343,16 @@ void GUIView::handleEvents()
   while (SDL_PollEvent(&event))
   {
     ImGui_ImplSDL3_ProcessEvent(&event);
+#ifdef FM_IOS
+    // A finger leaves no pointer behind: without this the last spot touched
+    // stays "hovered" and its tooltip stays on screen until the next tap.
+    if (event.type == SDL_EVENT_FINGER_UP
+#ifdef FM_PHONE_PREVIEW
+        || event.type == SDL_EVENT_MOUSE_BUTTON_UP
+#endif
+    )
+      hover_clear_frames = 3;
+#endif
     if (event.type == SDL_EVENT_QUIT)
     {
       running = false;
@@ -417,6 +428,8 @@ void GUIView::render()
 
   ImGui_ImplSDLRenderer3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
+  if (hover_clear_frames > 0 && --hover_clear_frames == 0)
+    ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
   ImGui::NewFrame();
 #ifdef FM_PHONE_PREVIEW
   constexpr bool MOUSE_IS_TOUCH = true;  // drag with the mouse to scroll

@@ -250,6 +250,8 @@ class GUIView
   bool history_step = false;
   SwipeGesture swipe_gesture;
   TouchScroll touch_scroll;
+  /** Frames left before the pointer is moved away after a touch ends. */
+  int hover_clear_frames = 0;
   /** Records the screen shown after a scene change. */
   void recordHistory();
 
